@@ -53,6 +53,7 @@ public class MessagesActivity extends Activity {
         col.addView(Ui.centered(Ui.caps(this, t, getIntent().getBooleanExtra("helper", false) ? "All messages" : "Messages", 28, t.ink)));
         col.addView(Ui.centered(Ui.text(this, t, "✦ ✦ ✦", 14, t.gold, Theme.regular)), Ui.wide(t.sdp(6)));
         TextView write = Ui.primary(this, t, "Write a message", v -> startActivity(new Intent(this, ThreadActivity.class)));
+        if (readOnly()) write.setVisibility(android.view.View.GONE);     // reading only: his own Messages app writes
         TextView back = Ui.button(this, t, "‹ Back", v -> finish());
         col.addView(Ui.pair(this, t, write, back), Ui.wide(t.sdp(14)));
         list = Ui.column(this);
@@ -70,9 +71,15 @@ public class MessagesActivity extends Activity {
     }
     @Override protected void onDestroy() { unregisterReceiver(changed); bg.shutdown(); super.onDestroy(); }
 
+    /** Calls only: another app holds the texts; a helper may still read them all here (Herbarium can't send or change them). */
+    private boolean readOnly() {
+        return Care.callsOnly(this) && getIntent().getBooleanExtra("helper", false)
+                && checkSelfPermission(android.Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
     private void load() {
         bg.execute(() -> {
-            List<Texts.Conv> all = Texts.isDefault(this) ? Texts.conversations(this) : new ArrayList<>();
+            List<Texts.Conv> all = Texts.isDefault(this) || readOnly() ? Texts.conversations(this) : new ArrayList<>();
             int waiting = MmsWork.waitingCount(this);
             ui.post(() -> render(all, waiting));
         });
@@ -81,9 +88,7 @@ public class MessagesActivity extends Activity {
     private void render(List<Texts.Conv> all, int waiting) {
         list.removeAllViews();
         boolean care = Care.on(this) && !getIntent().getBooleanExtra("helper", false);   // a helper (via Settings, behind the PIN) sees everything
-        // calls only: another app holds the texts; a helper may still read them all here (Herbarium can't send or change them)
-        boolean readOnly = Care.callsOnly(this) && getIntent().getBooleanExtra("helper", false) && checkSelfPermission(android.Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
-        if (!Texts.isDefault(this) && !readOnly) {
+        if (!Texts.isDefault(this) && !readOnly()) {
             list.addView(Ui.body(this, t, "Herbarium can keep your texts: sorted, calm, and with big letters.", 20), Ui.wide(t.sdp(16)));
             RoleManager rm = getSystemService(RoleManager.class);
             if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_SMS))
