@@ -65,9 +65,10 @@ public final class Report {
         return true;
     }
 
-    /** The next Friday at 6 pm, set again after each report. It goes whether or not the phone is in use: the alarm wakes
-     *  it even when it's asleep in a drawer (to the minute when Android allows exact alarms, otherwise within minutes).
-     *  A Friday missed while the phone was off is sent as soon as it's back. */
+    /** The next Friday at 6 pm, set again after each report. It goes whether or not the phone is in use, and he never
+     *  sees it: the alarm only rouses the processor for a moment (the screen stays dark, no sound, no notice), the text
+     *  is sent without any confirmation on screen, and his Messages app leaves it out of his list. To the minute when
+     *  Android allows exact alarms, otherwise within minutes. A Friday missed while the phone was off goes once it's back. */
     static void schedule(Context c) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         PendingIntent p = PendingIntent.getBroadcast(c, 7401, new Intent(c, Due.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
