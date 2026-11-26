@@ -392,7 +392,7 @@ public class AccessActivity extends Activity {
         int cell = Math.min((getResources().getDisplayMetrics().widthPixels - t.dp(84)) / 3,      // the page margins and the keys' own
                 Math.round(t.dp(96) * (1 + (t.scale - 1) * .3f)));
         for (String k : keys) {
-            TextView b = k.equals("Open") ? Ui.primary(this, t, "Open", null) : Ui.button(this, t, k, null);
+            TextView b = k.equals("Open") ? Ui.wholeWords(Ui.primary(this, t, "Open", null), 12) : Ui.button(this, t, k, null);
             if (!k.equals("Open")) { b.setText(k); b.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.btn(k.length() == 1 ? 28 : 20)); }
             b.setContentDescription(k.equals("⌫") ? "Delete" : k);
             Steady.tap(b, t, v -> {
