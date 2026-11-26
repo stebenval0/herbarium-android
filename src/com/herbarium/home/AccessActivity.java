@@ -389,7 +389,8 @@ public class AccessActivity extends Activity {
         Runnable show = () -> { StringBuilder d = new StringBuilder(); for (int i = 0; i < typed.length(); i++) d.append("●"); dots.setText(d); };
         android.widget.GridLayout pad = new android.widget.GridLayout(this); pad.setColumnCount(3);
         String[] keys = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "Open"};
-        int cell = Math.min((getResources().getDisplayMetrics().widthPixels - t.dp(60)) / 3, Math.round(t.dp(96) * (1 + (t.scale - 1) * .3f)));
+        int cell = Math.min((getResources().getDisplayMetrics().widthPixels - t.dp(84)) / 3,      // the page margins and the keys' own
+                Math.round(t.dp(96) * (1 + (t.scale - 1) * .3f)));
         for (String k : keys) {
             TextView b = k.equals("Open") ? Ui.primary(this, t, "Open", null) : Ui.button(this, t, k, null);
             if (!k.equals("Open")) { b.setText(k); b.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.btn(k.length() == 1 ? 28 : 20)); }

@@ -96,6 +96,11 @@ public class Pair extends BroadcastReceiver {
             }
             setResultData("unmuted"); return;
         }
+        if (i.hasExtra("callsOnly")) {      // calls only on (Caretaken off) or off; answers with what's set
+            boolean on = i.getBooleanExtra("callsOnly", false);
+            Care.setCallsOnly(c, on); if (on) Care.set(c, false); Care.apply(c);
+            setResultData("callsOnly=" + Care.callsOnly(c) + " caretaken=" + Care.on(c) + " pin=" + Care.hasPin(c)); return;
+        }
         if (i.hasExtra("caretaken")) { Care.set(c, i.getBooleanExtra("caretaken", false)); setResultData("caretaken"); return; }
         if (i.hasExtra("scale")) { Theme.prefs(c).edit().putFloat("scale", Math.max(1f, Math.min(3f, i.getFloatExtra("scale", 1f)))).apply(); setResultData("scale"); return; }
         String token = i.getStringExtra("token");
