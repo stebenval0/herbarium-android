@@ -24,6 +24,17 @@ final class Care {
     static boolean on(Context c) { return Theme.prefs(c).getBoolean("caretaken", false); }
     static void set(Context c, boolean on) { Theme.prefs(c).edit().putBoolean("caretaken", on).apply(); }
 
+    /** Calls only: the phone keeps its own home screen, phone app and texts (someone who likes them as they are), and
+     *  Herbarium only screens calls (the same allow-list) and keeps the ringer loud. It holds no role but call screening. */
+    static boolean callsOnly(Context c) { return Theme.prefs(c).getBoolean("callsOnly", false); }
+    static void setCallsOnly(Context c, boolean on) { Theme.prefs(c).edit().putBoolean("callsOnly", on).apply(); }
+
+    /** The call rules of Caretaken mode apply: strangers leave no trace, and the ringer stays on and loud. */
+    static boolean guardsCalls(Context c) { return on(c) || callsOnly(c); }
+
+    /** What screening calls needs: without the contacts nobody can be told apart (and everyone rings). */
+    static final String[] CALL_RULES = {Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE};
+
     // ------------------------------------------------------------------ the helper PIN
     // With Caretaken mode on and a PIN set, Herbarium's settings and Android's Settings open only for a helper who
     // knows it, for 10 minutes at a time. Stored salted and hashed, never as the digits. Forgotten: reset over adb
@@ -62,7 +73,7 @@ final class Care {
     /** Settings are closed to the person: Caretaken mode is on, a PIN is set, and no helper is in. */
     static boolean settingsLocked(Context c) {
         long left = Theme.prefs(c).getLong("helperUntil", 0) - System.currentTimeMillis();
-        return on(c) && hasPin(c) && !(left > 0 && left <= HELPER_MS);     // a moved clock can't stretch a helper's 10 minutes
+        return guardsCalls(c) && hasPin(c) && !(left > 0 && left <= HELPER_MS);     // a moved clock can't stretch a helper's 10 minutes
     }
 
     private static String hash(String salt, String pin) {
@@ -90,7 +101,7 @@ final class Care {
 
     /** Bring everything in line with the switch: the ringer, and the call-back notice. */
     static void apply(Context c) {
-        if (on(c)) keepRinging(c);
+        if (guardsCalls(c)) keepRinging(c);
         new Thread(() -> Missed.notifyWaiting(c.getApplicationContext())).start();   // reads the call log
     }
 
@@ -101,7 +112,7 @@ final class Care {
 
     /** `now`: a call is coming in, check whatever the time since the last check. */
     static void keepRinging(Context c, boolean now0) {
-        if (!on(c)) return;
+        if (!guardsCalls(c)) return;
         long now = SystemClock.elapsedRealtime();
         if (!now0 && now - lastCheck < 15_000) return;
         lastCheck = now;

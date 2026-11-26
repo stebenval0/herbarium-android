@@ -18,7 +18,7 @@ public class CallGuard extends CallScreeningService {
             respondToCall(d, new CallResponse.Builder()
                     .setDisallowCall(true).setRejectCall(true)
                     // in Caretaken mode a turned-away stranger leaves no trace in the phone app (Herbarium still keeps its list)
-                    .setSkipNotification(true).setSkipCallLog(Care.on(this)).build());
+                    .setSkipNotification(true).setSkipCallLog(Care.guardsCalls(this)).build());
         }
     }
 }

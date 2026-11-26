@@ -38,6 +38,7 @@ public class ClaususService extends Service {
     private Thread loop;
 
     static void start(Context c) {
+        if (Care.callsOnly(c) && State.token(c).isEmpty()) return;     // calls only, and no keeper: no Clausus notice on his phone
         try { c.startForegroundService(new Intent(c, ClaususService.class)); } catch (Exception ignored) {}   // Android may refuse a start from the background; Guard and Home try again later
     }
 

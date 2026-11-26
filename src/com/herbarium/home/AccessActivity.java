@@ -71,6 +71,19 @@ public class AccessActivity extends Activity {
             col.addView(finish, Ui.wide(t.sdp(16)));
         }
 
+        // calls only: the phone keeps its own home screen, phone and texts apps; Herbarium only decides who may ring
+        if (Care.callsOnly(this)) {
+            col.addView(Ui.text(this, t, "This phone keeps its own home screen, phone and texts. Herbarium only decides who may ring, and keeps the ringer loud.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(16)));
+            callsSection(col, p);
+            col.addView(Ui.heading(this, t, "For helpers"));
+            pinSection(col);
+            if (!getSystemService(android.app.NotificationManager.class).isNotificationPolicyAccessGranted())
+                col.addView(Ui.button(this, t, "Let Herbarium keep the ringer on", v -> startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))), Ui.wide(t.sdp(10)));
+            herbariumSection(col);
+            finishBuild();
+            return;
+        }
+
         // ---------------- text size
         col.addView(Ui.heading(this, t, "Text size"));
         TextView sample = Ui.body(this, t, HomeActivity.longDate() + ". Everything on the phone grows or shrinks together.", 20);
@@ -111,20 +124,7 @@ public class AccessActivity extends Activity {
             if (Texts.isDefault(this)) col.addView(Ui.button(this, t, "See all messages, including held-back ones", v -> startActivity(new Intent(this, MessagesActivity.class).putExtra("helper", true))), Ui.wide(t.sdp(8)));
             col.addView(Ui.toggle(this, t, "Answer calls on the speaker", "Nobody has to hold the phone to their ear; it can rest on the table.",
                     Care.speakerCalls(this), v -> { Theme.prefs(this).edit().putBoolean("speakerCalls", !Care.speakerCalls(this)).apply(); rebuild(); }), Ui.wide(t.sdp(8)));
-            // the helper PIN: only someone who knows it can open these settings (or Android's) while Caretaken mode is on
-            col.addView(Ui.body(this, t, "Helper PIN", 20), Ui.wide(t.sdp(14)));
-            if (!Care.hasPin(this)) col.addView(Ui.text(this, t, "Set a PIN so only helpers can change settings. Without one, anyone can.", 17, t.ochre, Theme.regular), Ui.wide(t.sdp(4)));
-            else col.addView(Ui.text(this, t, "Set. Settings ask for it, and close again 10 minutes after it's entered.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(4)));
-            EditText pin1 = field(Care.hasPin(this) ? "New PIN (4 to 8 digits)" : "PIN (4 to 8 digits)", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-            EditText pin2 = field("The same PIN again", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-            col.addView(pin1, Ui.wide(t.sdp(8))); col.addView(pin2, Ui.wide(t.sdp(8)));
-            col.addView(Ui.primary(this, t, Care.hasPin(this) ? "Change the PIN" : "Set the PIN", v -> {
-                String a = pin1.getText().toString(), b = pin2.getText().toString();
-                if (!a.matches("[0-9]{4,8}")) { pin1.setError("4 to 8 digits"); return; }
-                if (!a.equals(b)) { pin2.setError("These don't match"); return; }
-                Care.setPin(this, a); rebuild();
-            }), Ui.wide(t.sdp(10)));
-            if (Care.hasPin(this)) col.addView(Ui.button(this, t, "Lock settings now", v -> { Care.helperOut(this); finish(); }), Ui.wide(t.sdp(10)));
+            pinSection(col);
             java.util.List<String> need = new java.util.ArrayList<>();
             for (String perm : Care.PERMISSIONS) if (checkSelfPermission(perm) != android.content.pm.PackageManager.PERMISSION_GRANTED) need.add(perm);
             if (!need.isEmpty()) col.addView(Ui.primary(this, t, "Let Herbarium see missed calls and call back", v -> {
@@ -198,6 +198,42 @@ public class AccessActivity extends Activity {
         boolean guardOn = State.guardOn(this), adminOn = State.adminOn(this), vpnOk = android.net.VpnService.prepare(this) == null;
         col.addView(Ui.text(this, t, String.join(t.large() ? "\n" : "     ", mark(guardOn, "App guard"), mark(adminOn, "Can't be uninstalled"), mark(vpnOk, "Website filter")), 16, guardOn && adminOn && vpnOk ? t.sage : t.ochre, Theme.regular), Ui.wide(t.sdp(8)));
 
+        callsSection(col, p);
+        RoleManager rm = getSystemService(RoleManager.class);
+
+        // ---------------- texts
+        col.addView(Ui.heading(this, t, "Texts"));
+        if (Texts.isDefault(this)) {
+            col.addView(Ui.text(this, t, Care.on(this) ? "Herbarium keeps the texts. Only people you know are shown; links are taken out, and codes, offers and strangers are kept for helpers."
+                    : "Herbarium keeps the texts, sorted into people, codes, updates, unknown numbers and offers.", 17, t.sepia, Theme.regular));
+            col.addView(Ui.button(this, t, "Open Messages", v -> startActivity(new Intent(this, MessagesActivity.class))), Ui.wide(t.sdp(10)));
+        } else if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_SMS)) {
+            col.addView(Ui.text(this, t, "Herbarium can be the phone's texting app: calm, sorted, with big letters and voice replies.", 17, t.sepia, Theme.regular));
+            col.addView(Ui.primary(this, t, "Use Herbarium for texts", v -> { Guard.allow(this, "texts"); startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_SMS), 4); }), Ui.wide(t.sdp(10)));
+        }
+
+        herbariumSection(col);
+        finishBuild();
+    }
+
+    /** The helper PIN: only someone who knows it can open these settings (or Android's) while they are kept for helpers. */
+    private void pinSection(LinearLayout col) {
+        col.addView(Ui.body(this, t, "Helper PIN", 20), Ui.wide(t.sdp(14)));
+        if (!Care.hasPin(this)) col.addView(Ui.text(this, t, "Set a PIN so only helpers can change settings. Without one, anyone can.", 17, t.ochre, Theme.regular), Ui.wide(t.sdp(4)));
+        else col.addView(Ui.text(this, t, "Set. Settings ask for it, and close again 10 minutes after it's entered.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(4)));
+        EditText pin1 = field(Care.hasPin(this) ? "New PIN (4 to 8 digits)" : "PIN (4 to 8 digits)", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        EditText pin2 = field("The same PIN again", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        col.addView(pin1, Ui.wide(t.sdp(8))); col.addView(pin2, Ui.wide(t.sdp(8)));
+        col.addView(Ui.primary(this, t, Care.hasPin(this) ? "Change the PIN" : "Set the PIN", v -> {
+            String a = pin1.getText().toString(), b = pin2.getText().toString();
+            if (!a.matches("[0-9]{4,8}")) { pin1.setError("4 to 8 digits"); return; }
+            if (!a.equals(b)) { pin2.setError("These don't match"); return; }
+            Care.setPin(this, a); rebuild();
+        }), Ui.wide(t.sdp(10)));
+        if (Care.hasPin(this)) col.addView(Ui.button(this, t, "Lock settings now", v -> { Care.helperOut(this); finish(); }), Ui.wide(t.sdp(10)));
+    }
+
+    private void callsSection(LinearLayout col, SharedPreferences p) {
         // ---------------- calls
         col.addView(Ui.heading(this, t, "Calls"));
         boolean care = Care.on(this);
@@ -208,14 +244,15 @@ public class AccessActivity extends Activity {
         boolean contacts = checkSelfPermission(Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
         // calls in Herbarium: its own dial pad and call screen (big Answer, big Hang up), and it screens every call
         boolean dialer = rm != null && rm.isRoleHeld(RoleManager.ROLE_DIALER);
-        if (!dialer && rm != null && rm.isRoleAvailable(RoleManager.ROLE_DIALER)) {
+        if (!dialer && !Care.callsOnly(this) && rm != null && rm.isRoleAvailable(RoleManager.ROLE_DIALER)) {
             col.addView(Ui.primary(this, t, "Use Herbarium for calls", v -> { Guard.allow(this, "calls"); startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER), 3); }), Ui.wide(t.sdp(14)));
             col.addView(Ui.text(this, t, "Calls then come in on Herbarium's own screen, with big Answer and Hang up buttons.", 16, t.sepia, Theme.regular), Ui.wide(t.sdp(4)));
         } else if (dialer) col.addView(Ui.text(this, t, "Calls come in on Herbarium's own screen.", 17, t.sage, Theme.regular), Ui.wide(t.sdp(8)));
         if (!held && !dialer && rm != null && rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) {
             col.addView(Ui.primary(this, t, "Let Herbarium screen calls", v -> startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING), 1)), Ui.wide(t.sdp(14)));
         }
-        if (!contacts) col.addView(Ui.button(this, t, "Let Herbarium see contacts", v -> requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, 2)), Ui.wide(t.sdp(10)));
+        if (!contacts) col.addView(Ui.primary(this, t, "Let Herbarium see contacts", v -> requestPermissions(Care.CALL_RULES, 2)), Ui.wide(t.sdp(10)));
+        if (contacts && held && Care.callsOnly(this)) col.addView(Ui.text(this, t, "✓\u00a0\u00a0Guarding calls", 17, t.sage, Theme.regular), Ui.wide(t.sdp(8)));
         col.addView(Ui.toggle(this, t, "Screen calls", held ? "On: only contacts and the list ring." : "Herbarium isn't screening calls yet. Tap the gold button above.",
                 Calls.screening(this) && held, v -> { p.edit().putBoolean("screenCalls", !Calls.screening(this)).apply(); rebuild(); }), Ui.wide(t.sdp(8)));
         col.addView(Ui.toggle(this, t, "Let urgent callers through", "If the same number calls twice within 3 minutes, the second call rings.",
@@ -252,18 +289,9 @@ public class AccessActivity extends Activity {
             col.addView(personRow(hidden ? "A hidden number" : f != null ? f : num, df.format(new Date(o.optLong("at"))), hidden ? null : "Allow",
                     v -> { Calls.allow(this, "", num); rebuild(); }), Ui.wide(t.sdp(6)));
         }
+    }
 
-        // ---------------- texts
-        col.addView(Ui.heading(this, t, "Texts"));
-        if (Texts.isDefault(this)) {
-            col.addView(Ui.text(this, t, Care.on(this) ? "Herbarium keeps the texts. Only people you know are shown; links are taken out, and codes, offers and strangers are kept for helpers."
-                    : "Herbarium keeps the texts, sorted into people, codes, updates, unknown numbers and offers.", 17, t.sepia, Theme.regular));
-            col.addView(Ui.button(this, t, "Open Messages", v -> startActivity(new Intent(this, MessagesActivity.class))), Ui.wide(t.sdp(10)));
-        } else if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_SMS)) {
-            col.addView(Ui.text(this, t, "Herbarium can be the phone's texting app: calm, sorted, with big letters and voice replies.", 17, t.sepia, Theme.regular));
-            col.addView(Ui.primary(this, t, "Use Herbarium for texts", v -> { Guard.allow(this, "texts"); startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_SMS), 4); }), Ui.wide(t.sdp(10)));
-        }
-
+    private void herbariumSection(LinearLayout col) {
         // ---------------- Herbarium itself: version and updates
         col.addView(Ui.heading(this, t, "Herbarium"));
         String ver; try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { ver = "?"; }
@@ -285,7 +313,9 @@ public class AccessActivity extends Activity {
             });
         }).start();
         col.addView(Ui.button(this, t, "Check for an update", v -> { upd.setText("Looking…"); check[0].run(); }), Ui.wide(t.sdp(10)));
+    }
 
+    private void finishBuild() {
         setContentView(scroll);
         WindowInsetsController c = getWindow().getInsetsController();
         if (c != null) { c.hide(WindowInsets.Type.statusBars()); c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); }

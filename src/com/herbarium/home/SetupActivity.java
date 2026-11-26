@@ -139,7 +139,8 @@ public class SetupActivity extends Activity {
     }
 
     private boolean care() { return "care".equals(p.getString("setupFor", "")); }
-    private String them() { String n = p.getString("name", "").trim(); return n.isEmpty() ? (care() ? "them" : "you") : n; }
+    private boolean callsOnly() { return "calls".equals(p.getString("setupFor", "")); }
+    private String them() { String n = p.getString("name", "").trim(); return n.isEmpty() ? (care() || callsOnly() ? "them" : "you") : n; }
 
     // ------------------------------------------------------------------ the page frame
     private LinearLayout page(int plateIndex, String counter) {
@@ -220,18 +221,23 @@ public class SetupActivity extends Activity {
         title(col, "Who is this phone for?");
         TextView me = Ui.button(this, t, "For me", v -> choose("me"));
         TextView them = Ui.button(this, t, "For someone I look after", v -> choose("care"));
-        for (TextView b : new TextView[]{me, them}) { b.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.btn(21)); b.setMinHeight(Math.round(t.dp(80) * (1 + (t.scale - 1) * .35f))); }
+        TextView calls = Ui.button(this, t, "Only guard their calls", v -> choose("calls"));
+        for (TextView b : new TextView[]{me, them, calls}) { b.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.btn(21)); b.setMinHeight(Math.round(t.dp(80) * (1 + (t.scale - 1) * .35f))); }
         col.addView(me, Ui.wide(t.sdp(22)));
         small(col, "You'll use it yourself: your apps in calm chapters, sorted texts, a summary of your notifications.");
         col.addView(them, Ui.wide(t.sdp(20)));
         small(col, "You're setting it up for a parent, a friend or anyone who's better with a simpler phone. "
                 + "It becomes all about calling: only people they know get through, missed calls wait in big letters, "
                 + "texts from strangers and scams stay out of sight, and the settings are kept for helpers.");
+        col.addView(calls, Ui.wide(t.sdp(20)));
+        small(col, "For someone who likes their phone as it is. Their home screen, phone and texts stay the same; "
+                + "Herbarium only lets people they know ring, and keeps the ringer loud.");
     }
 
     private void choose(String who) {
         p.edit().putString("setupFor", who).apply();
         Care.set(this, who.equals("care"));
+        Care.setCallsOnly(this, who.equals("calls"));
         screen = "item"; item = 0; show();
     }
 
@@ -249,6 +255,14 @@ public class SetupActivity extends Activity {
         boolean care = "care".equals(p.getString("setupFor", "")) || Care.on(a);
         RoleManager rm = a.getSystemService(RoleManager.class);
         List<Item> l = new ArrayList<>();
+        if ("calls".equals(p.getString("setupFor", "")) || Care.callsOnly(a)) {     // calls only: the rest of the phone stays its own
+            l.add(new Item("screen", "Who may ring", true, () -> rm != null && rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
+                    && granted(a, Manifest.permission.READ_CONTACTS) && granted(a, Manifest.permission.READ_CALL_LOG) && granted(a, Manifest.permission.READ_PHONE_STATE)));
+            l.add(new Item("ringer", "Calls always ring", true, () -> { NotificationManager nm = a.getSystemService(NotificationManager.class); return nm != null && nm.isNotificationPolicyAccessGranted(); }));
+            l.add(new Item("battery", "Always awake for calls", true, () -> { PowerManager pm = a.getSystemService(PowerManager.class); return pm != null && pm.isIgnoringBatteryOptimizations(a.getPackageName()); }));
+            l.add(new Item("pin", "Helper PIN", true, () -> Care.hasPin(a)));
+            return l;
+        }
         l.add(new Item("name", care ? "Their name" : "Your name", false, () -> p.contains("name")));
         l.add(new Item("size", "Text size", true, () -> p.getBoolean("sizeChosen", false)));
         l.add(new Item("town", "Town, for the weather", false, () -> p.contains("lat") || p.getBoolean("skip_town", false)));
@@ -290,6 +304,7 @@ public class SetupActivity extends Activity {
                     "So the phone opens on Herbarium, every time: after pressing Home, after a restart, always.",
                     "Make Herbarium the home screen", "Herbarium is the home screen"); break;
             case "calls": itemCalls(col); break;
+            case "screen": itemScreen(col); break;
             case "people": itemPeople(col); break;
             case "texts": itemTexts(col); break;
             case "keyboard": itemKeyboard(col); break;
@@ -436,6 +451,27 @@ public class SetupActivity extends Activity {
         View last = col.getChildAt(col.getChildCount() - 1);
         if (!missing.isEmpty()) Steady.tap(last, t, v -> { Guard.allow(this, "calls"); requestPermissions(missing.toArray(new String[0]), 2); });
         small(col, "Numbers that aren't in the contacts but should ring (the doctor's office, the pharmacy) can be added in Settings → Calls.");
+    }
+
+    /** Calls only: Herbarium screens calls (no other role), with the contacts to tell people apart. */
+    private void itemScreen(LinearLayout col) {
+        title(col, "Who may ring");
+        say(col, "Everyone saved in the contacts rings, and so do numbers you add later in Herbarium's settings. "
+                + "Anyone else rings only if they call a second time within 3 minutes. Turned-away calls leave no trace on the phone.");
+        RoleManager rm = getSystemService(RoleManager.class);
+        boolean held = rm != null && rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING);
+        if (held) tick(col, "Herbarium screens calls");
+        else if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING))
+            col.addView(Ui.primary(this, t, "Let Herbarium screen calls", v -> startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING), 1)), Ui.wide(t.sdp(18)));
+        else small(col, "This phone doesn't let another app screen calls, so Herbarium can't do this here.");
+        List<String> missing = new ArrayList<>();
+        for (String s : Care.CALL_RULES) if (!granted(this, s)) missing.add(s);
+        if (missing.isEmpty()) tick(col, "Herbarium can see the contacts");
+        else {
+            col.addView(held ? Ui.primary(this, t, "Allow what Herbarium needs", v -> requestPermissions(missing.toArray(new String[0]), 2))
+                             : Ui.button(this, t, "Allow what Herbarium needs", v -> requestPermissions(missing.toArray(new String[0]), 2)), Ui.wide(t.sdp(12)));
+            small(col, "Android asks about contacts, calls and the phone. Tap Allow on each. Without the contacts, everyone rings.");
+        }
     }
 
     /** Caretaken: up to eight people as big call buttons on Home (starred in the phone's contacts). */
@@ -653,7 +689,8 @@ public class SetupActivity extends Activity {
             r.setContentDescription(it.title + (done ? ", done" : it.needed ? ", to do" : ", optional"));
             col.addView(r, Ui.wide(t.sdp(2)));
         }
-        if (care()) col.addView(Ui.primary(this, t, left == 0 ? "Practise together" : "Practise together anyway", v -> { screen = "practice"; practice = 0; show(); }), Ui.wide(t.sdp(22)));
+        if (callsOnly()) col.addView(Ui.primary(this, t, "Done", v -> finishSetup()), Ui.wide(t.sdp(22)));
+        else if (care()) col.addView(Ui.primary(this, t, left == 0 ? "Practise together" : "Practise together anyway", v -> { screen = "practice"; practice = 0; show(); }), Ui.wide(t.sdp(22)));
         else col.addView(Ui.primary(this, t, "Start using Herbarium", v -> finishSetup()), Ui.wide(t.sdp(22)));
         // never a trap: anything left waits in Settings ("Finish setting up")
         if (left > 0) col.addView(Ui.button(this, t, "Finish the rest later", v -> finishSetup()), Ui.wide(t.sdp(10)));
@@ -723,6 +760,11 @@ public class SetupActivity extends Activity {
     private void finishSetup() {
         p.edit().putBoolean("setupDone", true).apply();
         Care.apply(this);
+        if (Care.callsOnly(this)) {     // back to the phone's own home screen
+            startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            finish();
+            return;
+        }
         startActivity(new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK));
         finish();
     }

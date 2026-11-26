@@ -98,8 +98,17 @@ public class HomeActivity extends Activity {
     private final BroadcastReceiver missed = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { renderCare(); renderPages(); renderSummary(); } };
     private final BroadcastReceiver texts = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (messagesPage != null) HomePages.fillMessages(HomeActivity.this, t, messagesPage, bg, ui); } };
 
+    private boolean elsewhere;     // calls only: this page was never built (the icon leads to the helpers' settings)
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // calls only: the phone keeps its own home screen, so Herbarium's icon opens setup or the calls settings
+        if (Care.callsOnly(this) && !Notes.isHome(this)) {
+            elsewhere = true;
+            startActivity(new Intent(this, SetupActivity.needed(this) ? SetupActivity.class : AccessActivity.class));
+            finish();
+            return;
+        }
         getWindow().setDecorFitsSystemWindows(false);
         getWindow().getAttributes().layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         build();
@@ -114,7 +123,7 @@ public class HomeActivity extends Activity {
         if (SetupActivity.needed(this)) startActivity(new Intent(this, SetupActivity.class));
     }
 
-    @Override protected void onDestroy() { unregisterReceiver(power); unregisterReceiver(packages); unregisterReceiver(clausus); unregisterReceiver(notes); unregisterReceiver(missed); unregisterReceiver(texts); if (tts != null) tts.shutdown(); bg.shutdown(); plates.shutdown(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (elsewhere) { super.onDestroy(); return; } unregisterReceiver(power); unregisterReceiver(packages); unregisterReceiver(clausus); unregisterReceiver(notes); unregisterReceiver(missed); unregisterReceiver(texts); if (tts != null) tts.shutdown(); bg.shutdown(); plates.shutdown(); super.onDestroy(); }
 
     // the pull-up pages glide in and settle (Android's own "emphasized" curve), and drop away a little faster
     private static final android.view.animation.Interpolator SHEET_IN = new android.view.animation.PathInterpolator(.05f, .7f, .1f, 1f),

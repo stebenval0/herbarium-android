@@ -145,6 +145,9 @@
         <activity android:name=".AlarmActivity" android:exported="false" android:screenOrientation="portrait" android:launchMode="singleTask"
             android:excludeFromRecents="true" android:showWhenLocked="true" android:turnScreenOn="true" android:taskAffinity="com.herbarium.home.alarm"/>
         <activity android:name=".MicActivity" android:exported="false" android:excludeFromRecents="true" android:screenOrientation="portrait"/>
+        <receiver android:name=".Ringing" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.PHONE_STATE"/></intent-filter>
+        </receiver>
         <receiver android:name=".Boot" android:exported="true">
             <intent-filter><action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
         </receiver>
