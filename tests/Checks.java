@@ -35,6 +35,8 @@ public class Checks {
           check("the report goes the next Friday at 6 pm", n.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.FRIDAY && n.get(java.util.Calendar.HOUR_OF_DAY) == 18 && n.get(java.util.Calendar.DAY_OF_MONTH) == 27);
           k.set(2026, java.util.Calendar.NOVEMBER, 27, 18, 0, 1); n.setTimeInMillis(Report.next(k.getTimeInMillis()));
           check("...and just after one, the Friday after", n.get(java.util.Calendar.DAY_OF_MONTH) == 4 && n.get(java.util.Calendar.MONTH) == java.util.Calendar.DECEMBER); }
+        same("a new contact", NewContact.text(java.util.Arrays.asList(new String[][]{{"Sam", "(225) 555-0100"}})), "Herbarium Alert: new contact saved on his phone: Sam, (225) 555-0100. Check it isn't a scam.");
+        same("two new contacts", NewContact.text(java.util.Arrays.asList(new String[][]{{"Sam", "(225) 555-0100"}, {"", "2255550111"}})), "Herbarium Alert: new contacts saved on his phone: Sam, (225) 555-0100; 2255550111. Check they aren't a scam.");
         same("the evening report", Report.text(1, 2), "Herbarium Report: 1 blocked spam call, 2 spam messages; ur welcome <3");
         same("the evening report, more", Report.text(3, 5), "Herbarium Report: 3 blocked spam calls, 5 spam messages; ur welcome <3");
         check("the same person, written two ways", Calls.norm("225.555.0100").equals(Calls.norm("+12255550100")));

@@ -23,7 +23,7 @@ public final class Report {
     private static final int DAY = Calendar.FRIDAY, HOUR = 18;     // Fridays, 6 in the evening
 
     static String to(Context c) { return Theme.prefs(c).getString("reportTo", ""); }
-    static void setTo(Context c, String n) { Theme.prefs(c).edit().putString("reportTo", n == null ? "" : n.trim()).apply(); schedule(c); }
+    static void setTo(Context c, String n) { Theme.prefs(c).edit().putString("reportTo", n == null ? "" : n.trim()).apply(); schedule(c); NewContact.watch(c); }
 
     /** Calls and texts kept away since `since` (milliseconds). */
     static int[] counts(Context c, long since) {
@@ -56,13 +56,21 @@ public final class Report {
         long since = Theme.prefs(c).getLong("reportSince", 0), now = System.currentTimeMillis();
         int[] n = counts(c, since);
         if (!evenIfNothing && n[0] + n[1] == 0) return false;
-        try {
-            SmsManager m = c.getSystemService(SmsManager.class);
-            ArrayList<String> parts = m.divideMessage(text(n[0], n[1]));
-            m.sendMultipartTextMessage(to, null, parts, null, null);
-        } catch (Exception e) { return false; }
+        if (!sms(c, text(n[0], n[1]))) return false;
         Theme.prefs(c).edit().putLong("reportSince", now).apply();
         return true;
+    }
+
+    /** A silent text to the helper (no confirmation on his screen; his Messages app leaves Herbarium's texts out of his list). */
+    static boolean sms(Context c, String words) {
+        String to = to(c);
+        if (Calls.norm(to).length() < 7 || c.checkSelfPermission(android.Manifest.permission.SEND_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
+        try {
+            SmsManager m = c.getSystemService(SmsManager.class);
+            ArrayList<String> parts = m.divideMessage(words);
+            m.sendMultipartTextMessage(to, null, parts, null, null);
+            return true;
+        } catch (Exception e) { return false; }
     }
 
     /** The next Friday at 6 pm, set again after each report. It goes whether or not the phone is in use, and he never

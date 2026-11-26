@@ -89,7 +89,8 @@ public class AccessActivity extends Activity {
             col.addView(Ui.heading(this, t, "Report"));
             String to = Report.to(this);
             col.addView(Ui.text(this, t, to.isEmpty() ? "No report is sent. Type a number to get a text every Friday at 6 pm saying how many spam calls and texts were blocked."
-                    : "Every Friday at 6 pm, " + to + " gets a text saying how many spam calls and texts were blocked that week (only when there were some).", 17, t.sepia, Theme.regular));
+                    : "Every Friday at 6 pm, " + to + " gets a text saying how many spam calls and texts were blocked that week (only when there were some). "
+                    + "When a new number is saved in the contacts, " + to + " gets a text at once, to check it isn't a scam.", 17, t.sepia, Theme.regular));
             EditText rn = field("Number for the report", InputType.TYPE_CLASS_PHONE);
             rn.setText(to);
             col.addView(rn, Ui.wide(t.sdp(8)));
