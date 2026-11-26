@@ -81,7 +81,9 @@ public class MessagesActivity extends Activity {
     private void render(List<Texts.Conv> all, int waiting) {
         list.removeAllViews();
         boolean care = Care.on(this) && !getIntent().getBooleanExtra("helper", false);   // a helper (via Settings, behind the PIN) sees everything
-        if (!Texts.isDefault(this)) {
+        // calls only: another app holds the texts; a helper may still read them all here (Herbarium can't send or change them)
+        boolean readOnly = Care.callsOnly(this) && getIntent().getBooleanExtra("helper", false) && checkSelfPermission(android.Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (!Texts.isDefault(this) && !readOnly) {
             list.addView(Ui.body(this, t, "Herbarium can keep your texts: sorted, calm, and with big letters.", 20), Ui.wide(t.sdp(16)));
             RoleManager rm = getSystemService(RoleManager.class);
             if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_SMS))

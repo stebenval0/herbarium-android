@@ -79,6 +79,12 @@ public class AccessActivity extends Activity {
             pinSection(col);
             if (!getSystemService(android.app.NotificationManager.class).isNotificationPolicyAccessGranted())
                 col.addView(Ui.button(this, t, "Let Herbarium keep the ringer on", v -> startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))), Ui.wide(t.sdp(10)));
+            // the texts the phone's Messages app keeps out of sight (numbers not in the contacts)
+            col.addView(Ui.heading(this, t, "Texts"));
+            col.addView(Ui.text(this, t, "His Messages app shows only people in the contacts. Every text, including the hidden ones, can be read here.", 17, t.sepia, Theme.regular));
+            if (checkSelfPermission(Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                col.addView(Ui.button(this, t, "See all texts", v -> startActivity(new Intent(this, MessagesActivity.class).putExtra("helper", true))), Ui.wide(t.sdp(10)));
+            else col.addView(Ui.button(this, t, "Let Herbarium read texts", v -> requestPermissions(new String[]{Manifest.permission.READ_SMS}, 6)), Ui.wide(t.sdp(10)));
             herbariumSection(col);
             finishBuild();
             return;
