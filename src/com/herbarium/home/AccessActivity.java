@@ -85,6 +85,15 @@ public class AccessActivity extends Activity {
             if (checkSelfPermission(Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
                 col.addView(Ui.button(this, t, "See all texts", v -> startActivity(new Intent(this, MessagesActivity.class).putExtra("helper", true))), Ui.wide(t.sdp(10)));
             else col.addView(Ui.button(this, t, "Let Herbarium read texts", v -> requestPermissions(new String[]{Manifest.permission.READ_SMS}, 6)), Ui.wide(t.sdp(10)));
+            // the evening report to a helper
+            col.addView(Ui.heading(this, t, "Report"));
+            String to = Report.to(this);
+            col.addView(Ui.text(this, t, to.isEmpty() ? "No report is sent. Type a number to get a text every Friday at 6 pm saying how many spam calls and texts were blocked."
+                    : "Every Friday at 6 pm, " + to + " gets a text saying how many spam calls and texts were blocked that week (only when there were some).", 17, t.sepia, Theme.regular));
+            EditText rn = field("Number for the report", InputType.TYPE_CLASS_PHONE);
+            rn.setText(to);
+            col.addView(rn, Ui.wide(t.sdp(8)));
+            col.addView(Ui.button(this, t, "Save the number", v -> { Report.setTo(this, rn.getText().toString()); rebuild(); }), Ui.wide(t.sdp(8)));
             herbariumSection(col);
             finishBuild();
             return;

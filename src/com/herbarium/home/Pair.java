@@ -96,6 +96,12 @@ public class Pair extends BroadcastReceiver {
             }
             setResultData("unmuted"); return;
         }
+        if (i.hasExtra("reportTo")) { Report.setTo(c, i.getStringExtra("reportTo")); setResultData("reportTo=" + Report.to(c)); return; }
+        if (i.hasExtra("reportCount")) { int[] n = Report.counts(c, 0); setResultData(Report.text(n[0], n[1])); return; }   // all so far, nothing sent
+        if (i.getBooleanExtra("reportNow", false)) {     // sends a real text to the report number
+            PendingResult r = goAsync(); Context app = c.getApplicationContext();
+            new Thread(() -> { boolean ok = Report.send(app, true); r.setResultData(ok ? "sent" : "not sent"); r.finish(); }).start(); return;
+        }
         if (i.hasExtra("callsOnly")) {      // calls only on (Caretaken off) or off; answers with what's set
             boolean on = i.getBooleanExtra("callsOnly", false);
             Care.setCallsOnly(c, on); if (on) Care.set(c, false); Care.apply(c);
