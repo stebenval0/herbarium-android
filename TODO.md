@@ -1,0 +1,63 @@
+# To do: Caretaken mode
+
+From a study of how a senior phone handles large screens (2026-11-26). The full report with measurements stays private, outside this repo; nothing here is taken from that phone's code, art or wording. Hours are rough, for one person who knows the code, including a device check at text scale 1.0 and 3.0.
+
+Things Herbarium decided on purpose stay: Home never scrolls, no Recent list in Caretaken, no swipes or long presses for the person, links stripped from texts.
+
+## Before any publish
+
+- [ ] Merge `calls-only` into `main`.
+- [ ] Test the new-contact alert live: save a test contact on the phone, check the helper gets the text, then delete the contact.
+
+## Phase 1: small and safe (about 8 hours)
+
+- [ ] One label size across the 2 x 2 Home block, and across the two buttons in each letter. Today each button shrinks its own word, so Emergency ends up near 21 sp beside Phone at 36. Take the smallest size any of them needs and set it on all, as `HomeActivity.buildTabs` does for the tabs (`CarePages.fillFeed`, `CarePages.twoToOne`). 1 to 2 h.
+- [ ] Dial pad: draw Call outlined in sepia while the number is empty, filled once there is a digit. Keep the message for a tap anyway and for TalkBack (`DialActivity.show`). 1 h.
+- [ ] Lock screen: with a call waiting at large sizes, give Open about two thirds of the row and Emergency the rest, instead of equal halves (`LockActivity`). 0.5 h.
+- [ ] "Clear them all" (shade and summary sheet) clears everything at once with no way back. Add an undo in place of the cleared cards, or a confirmation with the safe choice first (`Shade`, `HomeActivity.openNotes`). 1 to 2 h.
+- [ ] Helper hold: show how much of the 3 seconds is left, and vibrate briefly when settings open (`HomeActivity.buildHome`). 1 h.
+- [ ] Contrast: the day gold fill #9a7428 under the light label is 3.63:1; about #86651f reaches 4.58:1. Sage #4f735a on paper is 4.21:1; about #4a6d55 reaches 4.59:1. Check night mode too (`Theme`, `Ui.primary`). 1 h.
+- [ ] One name per thing once chosen (question 1): Home says "Texts", the page and 1.0 tile say "Messages", a card is "A letter"; people are "People", "Contacts" and "Everyone" in different places (`CarePages`, `HomePages`, content descriptions). 1 h.
+
+## Phase 2: new behaviour, still contained (about 3 to 4 days)
+
+- [ ] Undo after "Done" and "Not now" on Home. The card shrinks to one line with the name and an Undo button, kept until the person's next action, no timer. Needs the reverse of `Missed.aside` and `HomePages.putAway`, with a check in `tests/Checks.java`. 4 to 6 h.
+- [ ] Dial pad: show the contact's name under the typed number when it matches, via `PhoneLookup` on a background executor. Nothing extra for unknown numbers and no offer to save them (`DialActivity`). 3 h.
+- [ ] Dial pad in emergency mode: name the number on the Call button. Small.
+- [ ] Call screen: quieter and louder buttons under Speaker and Mute, stepping through `VolumeCard.step` with the level shown (`CallActivity`). 3 h.
+- [ ] Speak the caller's name once when it rings (question 2): slowly, on the ring stream, stopped by a volume key or Answer. For a number with no name, a short phrase rather than the digits. A setting in `AccessActivity`. 4 to 6 h.
+- [ ] A page after a call (question 3): the name, how long it lasted, Call again and Home. It stays until tapped, or for well over 5 seconds. Today the screen closes as soon as the call ends. 4 to 6 h.
+- [ ] Conversations at big sizes: cut the 40 dp bubble side margin to about 12 dp when `t.large()`, and add a ceiling for reading text if wanted (question 4) (`ThreadActivity`, `CarePages.callRow`). 2 to 3 h.
+- [ ] "Read it to me" on a received text, reusing the summary voice (`ThreadActivity`). 2 h.
+
+## Phase 3: larger (a week or more)
+
+- [ ] Settings: a first page of six to eight sentence rows (text size and touch, calls, texts, Caretaken, notifications, protection, updates), each opening its own page. When a row can't act yet, a line under it says why (`AccessActivity`). 2 to 3 days.
+- [ ] Daily check-in to the helper, if wanted (question 5): one question at a set time, three answers and a skip for the day, sent through the `Report` path. 2 to 3 days, plus a decision on consent.
+- [ ] Practice pages from setup reachable again (question 9). 1 day.
+
+## Not doing
+
+- Fixed px sizes or a forced font scale. Real text scaling is the core promise.
+- Fixed-height sheets and fixed-width buttons.
+- Swipe to answer or ignore.
+- Screens or messages that close on a timer.
+- Grey secondary text below 4.5:1, small unread dots, tiny badge numbers.
+- Options sheets on screens with nothing to put in them.
+- A full contact editor, blocking or deleting in the person's hands. Those stay helper decisions.
+- The destructive choice first, or dialogs that close on an outside tap.
+- Showing links in texts.
+- Anyone else's colours, icons, art, wording or code.
+
+## Open questions for the owner
+
+1. "Messages" or "Texts"? "People" or "Contacts"? Is a text card still a letter?
+2. Speak the caller's name on ring, and on by default in Caretaken?
+3. A page after a call: yes or no, how long, and only Call again and Home?
+4. A ceiling for conversation text at the biggest sizes, and where (2x, 2.2x, 2.5x)?
+5. A daily check-in to the helper, and how is consent asked and shown?
+6. Should Emergency also tell the helper, or stay a plain emergency call?
+7. Sending a photo or a short voice recording?
+8. Letters under the dial pad digits?
+9. Practice pages later: for the person, or only the helper?
+10. Undo or confirmation for "Clear them all"?
