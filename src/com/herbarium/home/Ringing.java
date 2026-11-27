@@ -10,5 +10,6 @@ import android.telephony.TelephonyManager;
 public class Ringing extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         if (TelephonyManager.EXTRA_STATE_RINGING.equals(i.getStringExtra(TelephonyManager.EXTRA_STATE))) Care.keepRinging(c, true);
+        NewContact.watch(c);     // (Android drops the watch when Herbarium is updated; any call puts it back)
     }
 }

@@ -112,7 +112,7 @@ public final class Report {
             PendingResult r = goAsync();
             Context app = c.getApplicationContext();
             Theme.prefs(app).edit().remove("reportDue").apply();
-            new Thread(() -> { try { send(app, false); schedule(app); } finally { r.finish(); } }).start();
+            new Thread(() -> { try { send(app, false); schedule(app); NewContact.watch(app); } finally { r.finish(); } }).start();
         }
     }
 }

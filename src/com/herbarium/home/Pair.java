@@ -96,6 +96,13 @@ public class Pair extends BroadcastReceiver {
             }
             setResultData("unmuted"); return;
         }
+        if (i.getBooleanExtra("contactsDry", false)) {     // testing: what the new-contact alert would say now, nothing sent, nothing remembered
+            java.util.Map<String, String> now = NewContact.numbers(c); java.util.List<String[]> added = new java.util.ArrayList<>();
+            java.util.Set<String> before = new java.util.TreeSet<>();
+            try { org.json.JSONArray a = new org.json.JSONArray(Theme.prefs(c).getString("contactNumbers", "[]")); for (int k = 0; k < a.length(); k++) before.add(a.optString(k)); } catch (Exception ignored) {}
+            for (java.util.Map.Entry<String, String> e : now.entrySet()) if (!before.contains(e.getKey())) { String[] v = e.getValue().split("\u0001", 2); added.add(new String[]{v[0], v.length > 1 ? v[1] : e.getKey()}); }
+            setResultData("known=" + before.size() + " now=" + now.size() + " " + (added.isEmpty() ? "nothing new" : NewContact.text(added))); return;
+        }
         if (i.hasExtra("reportTo")) { Report.setTo(c, i.getStringExtra("reportTo")); setResultData("reportTo=" + Report.to(c)); return; }
         if (i.hasExtra("reportCount")) { int[] n = Report.counts(c, 0); setResultData(Report.text(n[0], n[1])); return; }   // all so far, nothing sent
         if (i.getBooleanExtra("reportNow", false)) {     // sends a real text to the report number
