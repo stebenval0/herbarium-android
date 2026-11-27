@@ -29,7 +29,7 @@ public class DnsVpn extends VpnService {
     private static final String FAKE_DNS = "10.111.0.2";
     private ParcelFileDescriptor tun;
     private Thread reader;
-    private final ExecutorService pool = Executors.newFixedThreadPool(8);
+    private final ExecutorService pool = Executors.newFixedThreadPool(24);
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && STOP.equals(intent.getAction())) {
@@ -40,6 +40,9 @@ public class DnsVpn extends VpnService {
             try {
                 tun = new Builder().setSession("Herbarium")
                         .addAddress("10.111.0.1", 32).addDnsServer(FAKE_DNS).addRoute(FAKE_DNS, 32)
+                        // without this Android blocks every IPv6 connection, and on mobile data that is
+                        // all of them (Google Fi gives the phone no IPv4 at all)
+                        .allowFamily(android.system.OsConstants.AF_INET6)
                         .setBlocking(true).establish();
             } catch (Exception e) { Log.w(ClaususService.TAG, "vpn", e); }
             if (tun == null) return START_STICKY;
@@ -118,24 +121,29 @@ public class DnsVpn extends VpnService {
         int qtype = end + 2 < q.length ? ((q[end + 1] & 0xff) << 8) | (q[end + 2] & 0xff) : 0;
         int qEnd = end + 5;                       // name + 0 + type(2) + class(2)
         if (qEnd > q.length) return null;
-        byte[] ip = safeIps.get(target);
-        if (ip == null) {
-            try { for (InetAddress a : InetAddress.getAllByName(target)) if (a instanceof Inet4Address) { ip = a.getAddress(); break; } }
-            catch (Exception ignored) {}
-            if (ip == null) return null;
-            safeIps.put(target, ip);
+        boolean a = qtype == 1 || qtype == 28;          // A, or AAAA (on mobile data only IPv6 works)
+        int len = qtype == 28 ? 16 : 4;
+        String key = target + "/" + qtype;
+        byte[] ip = null;
+        if (a) {
+            ip = safeIps.get(key);
+            if (ip == null) {
+                ip = safeAddress(target, qtype == 28);
+                if (ip != null) safeIps.put(key, ip);
+                else if (qtype == 1) return null;          // try again next time
+                else a = false;                            // no IPv6 for it: an empty answer
+            }
         }
-        boolean a = qtype == 1;
-        byte[] r = new byte[qEnd + (a ? 16 : 0)];
+        byte[] r = new byte[qEnd + (a ? 12 + len : 0)];
         System.arraycopy(q, 0, r, 0, qEnd);
         r[2] = (byte) (0x80 | (q[2] & 0x79)); r[3] = (byte) 0x80;   // a normal answer
         r[6] = 0; r[7] = (byte) (a ? 1 : 0); r[8] = r[9] = r[10] = r[11] = 0;
         if (a) {
             int i = qEnd;
             r[i++] = (byte) 0xc0; r[i++] = 0x0c;        // the name from the question
-            r[i++] = 0; r[i++] = 1; r[i++] = 0; r[i++] = 1; // type A, class IN
+            r[i++] = 0; r[i++] = (byte) qtype; r[i++] = 0; r[i++] = 1; // type A or AAAA, class IN
             r[i++] = 0; r[i++] = 0; r[i++] = 0x01; r[i++] = 0x2c;   // TTL 300 s
-            r[i++] = 0; r[i++] = 4; System.arraycopy(ip, 0, r, i, 4);
+            r[i++] = 0; r[i++] = (byte) len; System.arraycopy(ip, 0, r, i, len);
         }
         return r;
     }
@@ -162,33 +170,72 @@ public class DnsVpn extends VpnService {
         return r;
     }
 
-    private byte[] forward(byte[] q) {
-        for (InetAddress dns : upstream()) {
-            try (DatagramSocket s = new DatagramSocket()) {
-                protect(s);                                  // keep this socket outside our own VPN
-                s.setSoTimeout(3000);
-                s.send(new DatagramPacket(q, q.length, dns, 53));
-                byte[] buf = new byte[4096];
-                DatagramPacket r = new DatagramPacket(buf, buf.length);
-                s.receive(r);
-                return java.util.Arrays.copyOf(buf, r.getLength());
+    /** The safe-search server's address, looked up on the real network (not through this VPN). */
+    private byte[] safeAddress(String target, boolean v6) {
+        for (Network n : realNetworks()) {
+            try {
+                for (InetAddress x : n.getAllByName(target))
+                    if (v6 ? x instanceof java.net.Inet6Address : x instanceof Inet4Address) return x.getAddress();
             } catch (Exception ignored) {}
         }
         return null;
     }
 
-    private java.util.List<InetAddress> upstream() {
-        java.util.List<InetAddress> out = new java.util.ArrayList<>();
+    private byte[] forward(byte[] q) {
+        for (Upstream u : upstream()) {
+            try (DatagramSocket s = new DatagramSocket()) {
+                protect(s);                                  // keep this socket outside our own VPN
+                if (u.net != null) try { u.net.bindSocket(s); } catch (Exception ignored) {}   // and on the network that owns this server
+                s.setSoTimeout(1500);
+                s.send(new DatagramPacket(q, q.length, u.dns, 53));
+                byte[] buf = new byte[4096];
+                DatagramPacket r = new DatagramPacket(buf, buf.length);
+                for (int tries = 0; tries < 3; tries++) {
+                    s.receive(r);
+                    if (r.getLength() >= 2 && buf[0] == q[0] && buf[1] == q[1]) return java.util.Arrays.copyOf(buf, r.getLength());
+                }
+            } catch (Exception ignored) {}
+        }
+        return null;
+    }
+
+    private static final class Upstream {
+        final Network net; final InetAddress dns;
+        Upstream(Network n, InetAddress d) { net = n; dns = d; }
+    }
+
+    /** Networks that reach the internet, working ones first, Wi-Fi before mobile data. */
+    private java.util.List<Network> realNetworks() {
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        java.util.List<Network> good = new java.util.ArrayList<>(), rest = new java.util.ArrayList<>();
         for (Network n : cm.getAllNetworks()) {
             android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
             if (nc == null || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) continue;
             if (!nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) continue;
+            boolean ok = nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            boolean wifi = nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI);
+            java.util.List<Network> to = ok ? good : rest;
+            if (wifi) to.add(0, n); else to.add(n);
+        }
+        good.addAll(rest);
+        return good;
+    }
+
+    /** Each network's own DNS servers, bound to that network, then public ones as a last resort. */
+    private java.util.List<Upstream> upstream() {
+        java.util.List<Upstream> out = new java.util.ArrayList<>();
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        java.util.List<Network> nets = realNetworks();
+        for (Network n : nets) {
             LinkProperties lp = cm.getLinkProperties(n);
             if (lp == null) continue;
-            for (InetAddress a : lp.getDnsServers()) if (a instanceof Inet4Address && !out.contains(a)) out.add(a);
+            for (InetAddress a : lp.getDnsServers()) out.add(new Upstream(n, a));
         }
-        try { out.add(InetAddress.getByName("1.1.1.1")); out.add(InetAddress.getByName("9.9.9.9")); } catch (Exception ignored) {}
+        Network first = nets.isEmpty() ? null : nets.get(0);
+        try {
+            out.add(new Upstream(first, InetAddress.getByName("1.1.1.1")));
+            out.add(new Upstream(first, InetAddress.getByName("2606:4700:4700::1111")));
+        } catch (Exception ignored) {}
         return out;
     }
 
