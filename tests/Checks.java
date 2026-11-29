@@ -14,6 +14,10 @@ public class Checks {
         check(what + " (got " + got + ", want " + want + ")", want == null ? got == null : want.equals(got));
     }
 
+    private static String hop(String from, String loc, int hops) {
+        try { return Updater.nextHop(from, loc, hops); } catch (Exception e) { return "refused: " + e.getMessage(); }
+    }
+
     public static void main(String[] a) {
         // ---- who may ring
         check("screening off: anyone rings", Calls.decide(false, false, false, false, "2255550100", false));
@@ -126,6 +130,16 @@ public class Checks {
         check("the glide never passes the page, never goes back, always lands", ok);
         check("a flick leaves at the finger's speed (when it can stop in time)", Math.abs(Motion.plan(720, 2f, 720).speed - 2f) < 0.01f);
         check("a slow release uses the calm ease", Motion.plan(720, 0.1f, 720).speed == 0);
+
+        // ---- the updater only follows https
+        String gh = "https://github.com/stebenval0/herbarium-android/releases/latest/download/Herbarium.apk";
+        same("an https redirect is followed", hop(gh, "https://objects.githubusercontent.com/x.apk", 0), "https://objects.githubusercontent.com/x.apk");
+        same("a relative redirect stays on https", hop(gh, "/stebenval0/x.apk", 0), "https://github.com/stebenval0/x.apk");
+        check("a redirect to http is refused", hop(gh, "http://example.com/x.apk", 0).startsWith("refused"));
+        check("a redirect with no Location is refused", hop(gh, null, 0).startsWith("refused"));
+        check("an empty Location is refused", hop(gh, "", 0).startsWith("refused"));
+        check("the fifth redirect is still followed", !hop(gh, "https://a.example/x", 4).startsWith("refused"));
+        check("a sixth redirect is refused", hop(gh, "https://a.example/x", 5).startsWith("refused"));
 
         System.out.println("checks: " + passed + " passed" + (failed > 0 ? ", " + failed + " FAILED" : ""));
         if (failed > 0) System.exit(1);
