@@ -88,8 +88,12 @@ final class HomePages {
         if (a.checkSelfPermission(Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return out;
         Texts.Book book = new Texts.Book(a);
         Map<String, Recent> seen = new LinkedHashMap<>();
-        try (Cursor c = a.getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE},
-                null, null, CallLog.Calls.DATE + " DESC LIMIT 200")) {
+        // the limit goes in the query's arguments: since Android 11 the call log refuses "LIMIT" inside the sort order
+        // (IllegalArgumentException), which left this list empty
+        android.os.Bundle args = new android.os.Bundle();
+        args.putString(android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER, CallLog.Calls.DATE + " DESC");
+        args.putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, 200);
+        try (Cursor c = a.getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE}, args, null)) {
             while (c != null && c.moveToNext() && seen.size() < max) {
                 String n = c.getString(0), k = Calls.norm(n);
                 if (k.isEmpty() || seen.containsKey(k)) continue;
