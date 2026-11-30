@@ -307,11 +307,28 @@ public class AccessActivity extends Activity {
         }
     }
 
+    /** Hand the problem list to Android's share sheet as text (the newest 60 KB). Nothing goes anywhere unless the person picks where. */
+    private void shareProblems() {
+        java.io.File f = Problems.file();
+        if (f == null || !f.exists()) return;
+        try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(f, "r")) {
+            long from = Math.max(0, r.length() - 60 * 1024); r.seek(from);
+            byte[] b = new byte[(int) (r.length() - from)]; r.readFully(b);
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, "Herbarium problems").putExtra(Intent.EXTRA_TEXT, new String(b, java.nio.charset.StandardCharsets.UTF_8));
+            startActivity(Intent.createChooser(send, "Share the list of problems"));
+        } catch (Exception e) { Problems.note("AccessActivity.shareProblems", e); }
+    }
+
     private void herbariumSection(LinearLayout col) {
         // ---------------- Herbarium itself: version and updates
         col.addView(Ui.heading(this, t, "Herbarium"));
         String ver; try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { ver = "?"; }
         col.addView(Ui.text(this, t, "Version " + ver, 17, t.sepia, Theme.regular));
+        // problems Herbarium wrote down (Problems.java): only for passing to whoever looks after the phone, never sent by itself
+        int problems = Problems.count();
+        col.addView(Ui.text(this, t, problems == 0 ? "No problems noticed." : "Problems noticed: " + Summary.number(problems) + ".", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(6)));
+        if (problems > 0) col.addView(Ui.button(this, t, "Share the list of problems", v -> shareProblems()), Ui.wide(t.sdp(8)));
         TextView upd = Ui.text(this, t, "", 17, t.sage, Theme.regular);
         LinearLayout updBox = Ui.column(this);
         col.addView(upd, Ui.wide(t.sdp(6))); col.addView(updBox, Ui.wide());

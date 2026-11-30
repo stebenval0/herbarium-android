@@ -54,6 +54,7 @@ final class Theme {
     static SharedPreferences prefs(Context c) {
         SharedPreferences sp = cachedPrefs;
         if (sp != null) return sp;
+        Problems.init(c);
         Context dp = store(c);
         if (!moved) { moved = true; try { dp.moveSharedPreferencesFrom(c.getApplicationContext(), "herbarium"); } catch (Exception ignored) {} }
         return cachedPrefs = dp.getSharedPreferences("herbarium", Context.MODE_PRIVATE);

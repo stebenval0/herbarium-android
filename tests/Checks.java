@@ -127,6 +127,21 @@ public class Checks {
         check("a flick leaves at the finger's speed (when it can stop in time)", Math.abs(Motion.plan(720, 2f, 720).speed - 2f) < 0.01f);
         check("a slow release uses the calm ease", Motion.plan(720, 0.1f, 720).speed == 0);
 
+        // ---- the problem record: trims at the cap, never throws, keeps numbers out
+        try {
+            java.io.File dir = java.nio.file.Files.createTempDirectory("problems").toFile(), f = new java.io.File(dir, "p.txt");
+            String l = Problems.line(0, "9.9", "Test.where", new RuntimeException("call from +1 (225) 555-0100 failed"));
+            check("a problem line keeps phone numbers out", !l.contains("555") && l.contains("Test.where") && l.contains("RuntimeException"));
+            for (int i = 0; i < 4000; i++) Problems.append(f, l, 20_000);
+            check("the record stays under its cap", f.length() <= 20_000 + l.length());
+            check("...and starts on a whole line", new String(java.nio.file.Files.readAllBytes(f.toPath())).startsWith("1970") || new String(java.nio.file.Files.readAllBytes(f.toPath())).matches("(?s)^\\d{4}-.*"));
+            Problems.append(null, l, 100); Problems.append(new java.io.File("/proc/no/such/dir/p.txt"), l, 100);
+            check("a null or unwritable place doesn't throw", true);
+            Problems.note("Test", null); Problems.note(null, new Exception());
+            check("noting before init or with nothing doesn't throw", true);
+            check("a line with no exception", Problems.line(0, "1", "W", null).endsWith("(nothing thrown)\n"));
+        } catch (Throwable e) { check("the problem record threw " + e, false); }
+
         System.out.println("checks: " + passed + " passed" + (failed > 0 ? ", " + failed + " FAILED" : ""));
         if (failed > 0) System.exit(1);
     }
