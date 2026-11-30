@@ -26,7 +26,7 @@ import java.util.Locale;
  * (no swiping). Android's own PIN screen still follows if the phone has a PIN; no app may replace that.
  */
 public class LockActivity extends Activity {
-    private TextView time, date, headline, openButton, wxLine;
+    private TextView time, date, headline, openButton, wxLine, sosButton;
     private View moonView;
     private LinearLayout calls;      // Caretaken mode: calls to return, first thing on picking up the phone
     private View readButton;
@@ -85,6 +85,7 @@ public class LockActivity extends Activity {
         bar.setPadding(t.dp(28), t.sdp(10), t.dp(28), t.dp(24));
         if (Care.on(this)) {      // as Android's own lock screen does: an emergency call without unlocking
             TextView sos = Ui.button(this, t, t.large() ? "Emergency" : "Emergency call", v -> DialActivity.emergency(this));
+            sosButton = sos;
             sos.setTextColor(t.night ? 0xffe8907a : 0xff9c3b2e);
             sos.setContentDescription("Emergency call"); Ui.wholeWords(sos, 12);
             if (t.large()) {          // one row, so the call to return keeps the screen
@@ -92,6 +93,7 @@ public class LockActivity extends Activity {
                 LinearLayout row = Ui.row(this);
                 LinearLayout.LayoutParams a = Ui.weight(); a.rightMargin = t.dp(8);
                 row.addView(open, a); row.addView(sos, Ui.weight());
+                Ui.wholeWords(open, 12); Ui.sameSize(open, sos);      // Open and Emergency the same size, never one at half the other
                 bar.addView(row, Ui.wide());
             } else {
                 bar.addView(open, op);
@@ -153,6 +155,7 @@ public class LockActivity extends Activity {
             TextView o = any ? Ui.button(this, th, "Open", v -> unlock()) : Ui.primary(this, th, "Open", v -> unlock());
             o.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, th.large() ? th.btn(19) : th.sp(22)); o.setTag(any);
             p.removeViewAt(at); p.addView(o, at, lp); openButton = o;
+            if (sosButton != null && th.large()) { Ui.wholeWords(o, 12); Ui.sameSize(o, sosButton); }    // still the same size as Emergency
         }
         for (int i = 0; i < w.size() && i < (th.large() ? 1 : 2); i++) {     // big text: one at a time, so its button is on screen
             Missed.Call m = w.get(i);

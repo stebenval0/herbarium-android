@@ -27,6 +27,36 @@ final class Ui {
 
     /** Never split a word across lines: a long surname on a narrow screen (or at a large text size) would
      *  otherwise break mid-word ("Durgumu / munum"). Shrinks the type just enough for the widest word, not below minSp. */
+    /**
+     * Labels that belong together end up one size: whenever any of them shrinks to fit (wholeWords, auto-size), the
+     * others take the same size. Only ever shrinks, so it settles. ("Emergency" next to "Phone" used to end up half its size.)
+     */
+    static void sameSize(TextView... views) {
+        for (TextView v : views) v.addOnLayoutChangeListener((view, l, tp, r, b, ol, ot, or, ob) -> v.post(() -> {
+            float min = Float.MAX_VALUE;
+            for (TextView x : views) min = Math.min(min, x.getTextSize());
+            for (TextView x : views) if (x.getTextSize() > min + .5f) x.setTextSize(TypedValue.COMPLEX_UNIT_PX, min);
+        }));
+    }
+
+    /**
+     * A button for something that can't be undone ("Clear them all"): the first press asks, with the safe choice first
+     * and filled, and only "Yes, …" does it. Nothing happens by accident.
+     */
+    static View confirming(Context c, Theme t, String label, String yes, Runnable act) {
+        LinearLayout box = column(c);
+        TextView[] first = new TextView[1];
+        first[0] = button(c, t, label, v -> {
+            box.removeAllViews();
+            TextView keep = primary(c, t, "Keep them", x -> { box.removeAllViews(); box.addView(first[0], wide()); });
+            TextView sure = button(c, t, yes, x -> act.run());
+            box.addView(text(c, t, "Clear every notice? This can't be undone.", 17, t.sepia, Theme.regular), wide());
+            box.addView(pair(c, t, keep, sure), wide(t.sdp(8)));
+        });
+        box.addView(first[0], wide());
+        return box;
+    }
+
     static TextView wholeWords(TextView v, float minSp) {
         v.addOnLayoutChangeListener((view, l, tp, r, b, ol, ot, or, ob) -> {
             int w = v.getWidth() - v.getTotalPaddingLeft() - v.getTotalPaddingRight();
@@ -126,7 +156,7 @@ final class Ui {
     static TextView primary(Context c, Theme t, String label, Steady.Action a) {
         TextView b = button(c, t, label, a);
         b.setTextColor(t.night ? 0xff1e2650 : 0xfff3ecda);
-        GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.sdp(14)); g.setColor(t.night ? t.gold : 0xff9a7428);
+        GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.sdp(14)); g.setColor(t.night ? t.gold : 0xff86651f);
         b.setBackground(g);
         return b;
     }

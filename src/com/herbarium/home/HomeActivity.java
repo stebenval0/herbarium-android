@@ -377,11 +377,24 @@ public class HomeActivity extends Activity {
             access.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);       // for the helper: the person's text size needn't make it big
             access.setGravity(Gravity.CENTER); access.setMinHeight(t.target(56)); access.setAlpha(.75f);
             access.setContentDescription("Settings, for helpers. Touch and hold for three seconds.");
-            final Runnable openSettings = () -> startActivity(new Intent(this, AccessActivity.class));
+            // while held it counts down ("Keep holding… 2"), and a short buzz says it has opened
+            final long[] downAt = {0};
+            final Runnable openSettings = () -> {
+                try { android.os.Vibrator vib = getSystemService(android.os.Vibrator.class); if (vib != null) vib.vibrate(android.os.VibrationEffect.createOneShot(60, android.os.VibrationEffect.DEFAULT_AMPLITUDE)); } catch (Exception x) { /* no buzz, still opens */ }
+                access.setText("For helpers: hold for settings");
+                startActivity(new Intent(this, AccessActivity.class));
+            };
+            final Runnable[] count = new Runnable[1];
+            count[0] = () -> {
+                long left = 3000 - (android.os.SystemClock.uptimeMillis() - downAt[0]);
+                if (left <= 0 || downAt[0] == 0) return;
+                access.setText("Keep holding… " + (int) Math.ceil(left / 1000.0));
+                ui.postDelayed(count[0], 250);
+            };
             access.setOnTouchListener((v, e) -> {
-                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { access.setText("Keep holding…"); ui.postDelayed(openSettings, 3000); }
+                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { downAt[0] = android.os.SystemClock.uptimeMillis(); ui.post(count[0]); ui.postDelayed(openSettings, 3000); }
                 else if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP || e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) {
-                    ui.removeCallbacks(openSettings); access.setText("For helpers: hold for settings"); }
+                    downAt[0] = 0; ui.removeCallbacks(count[0]); ui.removeCallbacks(openSettings); access.setText("For helpers: hold for settings"); }
                 return true;
             });
             col.addView(access, Ui.wide(t.large() ? t.dp(4) : t.sdp(14)));
@@ -774,7 +787,7 @@ public class HomeActivity extends Activity {
         if (!s.quieter.isEmpty()) { View h = Ui.heading(this, t, Summary.LATER); h.setTag("heading"); col.addView(h); for (Summary.Group g : s.quieter) col.addView(noteCard(g), Ui.wide(t.sdp(8))); }
         if (s.resting > 0) col.addView(Ui.text(this, t, s.restingLine(), 16, t.sepia, Theme.italic), Ui.wide(t.sdp(18)));
         if (!s.first.isEmpty() || !s.quieter.isEmpty())
-            col.addView(Ui.button(this, t, "Clear them all", v -> { Notes.clearAll(this); closeSheet(); renderSummary(); }), Ui.wide(t.sdp(22)));
+            col.addView(Ui.confirming(this, t, "Clear them all", "Yes, clear them", () -> { Notes.clearAll(this); closeSheet(); renderSummary(); }), Ui.wide(t.sdp(22)));
         sc.addView(col, Ui.wide());
         sheet.addView(sc, Ui.fill());
         sheet.setVisibility(View.VISIBLE);

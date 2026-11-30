@@ -28,7 +28,7 @@ final class Theme {
         density = c.getResources().getDisplayMetrics().density;
         if (!night) {
             paper = 0xffece4cf; paper2 = 0xffe2d8bd; paperHi = 0xfff3ecda;
-            ink = contrast ? 0xff1e1812 : 0xff3a3127; sepia = contrast ? 0xff4a3d2c : 0xff6e5d45; sage = contrast ? 0xff3a5e46 : 0xff4f735a;   // deep enough to read on parchment (about 4.5:1)
+            ink = contrast ? 0xff1e1812 : 0xff3a3127; sepia = contrast ? 0xff4a3d2c : 0xff6e5d45; sage = contrast ? 0xff3a5e46 : 0xff4a6d55;   // deep enough to read on parchment (about 4.5:1)
             gold = 0xffb8913e; ochre = 0xffc9a24a; leaf = 0xff9cbf9f; plateWash = 0xffc9d8c5; moon = 0xffefe2b8; washOp = .78f; press = 0x337fa38a;
         } else {
             paper = 0xff161c38; paper2 = 0xff0c1026; paperHi = 0xff1e2650;
