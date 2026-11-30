@@ -89,7 +89,7 @@ final class MmsWork {
         byte[] data = ok ? read(f) : null;
         f.delete();
         GenericPdu g = null;
-        try { if (data != null && data.length > 0) g = new PduParser(data, true).parse(); } catch (Exception ignored) {}
+        try { if (data != null && data.length > 0) g = new PduParser(data, true).parse(); } catch (Exception x) { Problems.note("MmsWork.downloaded", x); }
         if (!(g instanceof RetrieveConf)) { scheduleRetry(c, location, tx, from, subId, tries + 1); return; }
         RetrieveConf rc = (RetrieveConf) g;
         long thread = save(c, rc, subId);
@@ -150,7 +150,7 @@ final class MmsWork {
                 String n = android.os.Build.VERSION.SDK_INT >= 33 ? sm.getPhoneNumber(si.getSubscriptionId()) : si.getNumber();
                 if (n != null && !n.isEmpty()) s.add(Sorter.key(n));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("MmsWork.myNumbers", x); }
         // some carriers never tell the phone its own number: Herbarium learns it from picture messages (see save)
         for (String n : Theme.prefs(c).getStringSet("selfNumbers", new java.util.HashSet<>())) s.add(n);
         return s;
@@ -198,7 +198,7 @@ final class MmsWork {
     private static void addAddr(Context c, Uri addr, String a, int type) {
         if (a == null) return;
         ContentValues v = new ContentValues(); v.put("address", a); v.put("type", type); v.put("charset", CharacterSets.UTF_8);
-        try { c.getContentResolver().insert(addr, v); } catch (Exception ignored) {}
+        try { c.getContentResolver().insert(addr, v); } catch (Exception x) { Problems.note("MmsWork.addAddr", x); }
     }
 
     private static void savePart(Context c, String mmsId, PduPart p) {
@@ -218,7 +218,7 @@ final class MmsWork {
             if (!words && pu != null && p.getData() != null) {
                 try (OutputStream o = c.getContentResolver().openOutputStream(pu)) { if (o != null) o.write(p.getData()); }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("MmsWork.savePart", x); }
     }
 
     /** Tell the carrier it arrived (otherwise some carriers send it again). Best effort. */
@@ -233,7 +233,7 @@ final class MmsWork {
             Intent done = new Intent(c, TextsIn.Done.class).setAction(SENT).putExtra("file", name).putExtra("ack", true);
             Texts.sms(c, subId).sendMultimediaMessage(c, MmsFiles.uri(c, name), null, null,
                     PendingIntent.getBroadcast(c, (int) (System.nanoTime() & 0x7fffffff), done, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_ONE_SHOT));
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("MmsWork.acknowledge", x); }
     }
 
     // ------------------------------------------------------------------ waiting list (so nothing is lost when fetching fails)
@@ -244,7 +244,7 @@ final class MmsWork {
     private static synchronized void rememberWaiting(Context c, String location, String tx, String from, int subId, int tries) {
         JSONArray a = waiting(c), out = new JSONArray();
         for (int k = 0; k < a.length(); k++) if (!location.equals(a.optJSONObject(k).optString("location"))) out.put(a.optJSONObject(k));
-        try { out.put(new JSONObject().put("location", location).put("tx", tx).put("from", from).put("sub", subId).put("tries", tries).put("at", System.currentTimeMillis())); } catch (Exception ignored) {}
+        try { out.put(new JSONObject().put("location", location).put("tx", tx).put("from", from).put("sub", subId).put("tries", tries).put("at", System.currentTimeMillis())); } catch (Exception ignored) { /* a JSON put cannot fail here */ }
         Theme.prefs(c).edit().putString("mmsWaiting", out.toString()).apply();
     }
 
@@ -337,7 +337,7 @@ final class MmsWork {
         String m = i.getStringExtra("msg"); if (m == null) return;
         Uri mu = Uri.parse(m);
         ContentValues v = new ContentValues(); v.put("msg_box", ok ? Telephony.Mms.MESSAGE_BOX_SENT : Telephony.Mms.MESSAGE_BOX_FAILED);
-        try { c.getContentResolver().update(mu, v, null, null); } catch (Exception ignored) {}
+        try { c.getContentResolver().update(mu, v, null, null); } catch (Exception x) { Problems.note("MmsWork.sent", x); }
         Texts.changed(c);
         if (!ok) Texts.notifyFailed(c, Texts.threadOf(c, mu));
     }
@@ -347,9 +347,9 @@ final class MmsWork {
         List<String> to = new ArrayList<>();
         try (Cursor cur = c.getContentResolver().query(Uri.parse("content://mms/" + m.id + "/addr"), new String[]{"address", "type"}, null, null, null)) {
             while (cur != null && cur.moveToNext()) if (cur.getInt(1) == PduHeaders.TO) to.add(cur.getString(0));
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("MmsWork.retry", x); }
         if (to.isEmpty()) return;
-        try { c.getContentResolver().delete(m.uri, null, null); } catch (Exception ignored) {}
+        try { c.getContentResolver().delete(m.uri, null, null); } catch (Exception x) { Problems.note("MmsWork.retry", x); }
         sendText(c, to, m.text);
     }
 
@@ -374,7 +374,7 @@ final class MmsWork {
         // senders, for messages others sent (only group conversations show them, but it's one read either way)
         if (group) for (Texts.Msg m : byId.values()) if (!m.mine) try (Cursor cur = c.getContentResolver().query(Uri.parse("content://mms/" + m.id + "/addr"), new String[]{"address"}, "type = " + PduHeaders.FROM, null, null)) {
             if (cur != null && cur.moveToFirst()) m.from = cur.getString(0);
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("MmsWork.fillAll", x); }
     }
 
     // ------------------------------------------------------------------ showing a saved picture message
@@ -387,11 +387,11 @@ final class MmsWork {
                 if (ct.startsWith("text/plain")) { String x = cur.getString(2); if (x != null && !x.isEmpty()) { if (t.length() > 0) t.append("\n"); t.append(x); } }
                 else if (ct.startsWith("image/")) m.pictures.add(Uri.parse("content://mms/part/" + cur.getString(0)));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("MmsWork.fill", x); }
         m.text = t.toString();
         if (!m.mine) try (Cursor cur = c.getContentResolver().query(Uri.parse("content://mms/" + m.id + "/addr"), new String[]{"address"}, "type = " + PduHeaders.FROM, null, null)) {
             if (cur != null && cur.moveToFirst()) m.from = cur.getString(0);
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("MmsWork.fill", x); }
     }
 
     // ------------------------------------------------------------------ testing (adb only, via Pair): a message as a carrier would deliver it
@@ -401,7 +401,7 @@ final class MmsWork {
         req.setFrom(new EncodedStringValue(from));
         List<String> to = new ArrayList<>();
         String me = "15555215554";
-        try { String n = c.getSystemService(android.telephony.TelephonyManager.class).getLine1Number(); if (n != null && !n.isEmpty()) me = n; } catch (Exception ignored) {}
+        try { String n = c.getSystemService(android.telephony.TelephonyManager.class).getLine1Number(); if (n != null && !n.isEmpty()) me = n; } catch (Exception x) { Problems.note("MmsWork.selfTest", x); }
         to.add(me); if (alsoTo != null) for (String a : alsoTo) to.add(a);
         req.setTo(EncodedStringValue.encodeStrings(to.toArray(new String[0])));
         req.setDate(System.currentTimeMillis() / 1000);

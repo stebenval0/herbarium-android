@@ -107,13 +107,13 @@ public class DialActivity extends Activity {
     /** The dial pad with the emergency number typed in: one more tap (Call) rings it, so a pocket can't. */
     static void emergency(android.content.Context c) {
         try { c.startActivity(new android.content.Intent(c, DialActivity.class).setData(Uri.fromParts("tel", emergencyNumber(c), null)).putExtra("emergency", true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); }
-        catch (Exception ignored) {}
+        catch (Exception x) { Problems.note("DialActivity.emergency", x); }
     }
 
     /** Ring the voicemail box. */
     static void voicemail(android.content.Context c) {
         try { c.getSystemService(TelecomManager.class).placeCall(Uri.fromParts("voicemail", "", null), new Bundle()); }
-        catch (Exception e) { try { c.startActivity(new android.content.Intent(android.content.Intent.ACTION_CALL, Uri.fromParts("voicemail", "", null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} }
+        catch (Exception e) { try { c.startActivity(new android.content.Intent(android.content.Intent.ACTION_CALL, Uri.fromParts("voicemail", "", null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception x) { Problems.note("DialActivity.voicemail", x); } }
     }
 
     private void call() {
@@ -123,7 +123,7 @@ public class DialActivity extends Activity {
         android.app.KeyguardManager km = getSystemService(android.app.KeyguardManager.class);
         android.telephony.TelephonyManager tel = getSystemService(android.telephony.TelephonyManager.class);
         boolean emergency = false;
-        try { emergency = tel != null && tel.isEmergencyNumber(n); } catch (Exception ignored) {}
+        try { emergency = tel != null && tel.isEmergencyNumber(n); } catch (Exception x) { Problems.note("DialActivity.call", x); }
         if (getIntent().getBooleanExtra("emergency", false) && km != null && km.isKeyguardLocked() && !emergency) {
             msg.setVisibility(android.view.View.VISIBLE); msg.setText("Open the phone first to call this number."); return;
         }

@@ -77,7 +77,7 @@ public class Guard extends AccessibilityService {
                 CharSequence p = r.getPackageName();
                 return p == null ? null : p.toString();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Guard.topApp", x); }
         return null;
     }
 
@@ -96,7 +96,7 @@ public class Guard extends AccessibilityService {
         // a missed call shows up in the call log: refresh the call-back notice and Home straight away (Caretaken mode)
         try {
             getContentResolver().registerContentObserver(android.provider.CallLog.Calls.CONTENT_URI, true, callLog);
-        } catch (Exception ignored) {}   // no call-log permission yet
+        } catch (Exception x) { Problems.note("Guard.onServiceConnected", x); }   // no call-log permission yet
         Care.apply(this);
         // Herbarium was just (re)started, by an update say, with the phone locked: put its lock screen back at once,
         // or Android's own shows until the screen next goes off
@@ -105,12 +105,12 @@ public class Guard extends AccessibilityService {
             android.app.KeyguardManager km = getSystemService(android.app.KeyguardManager.class);
             if (km == null || !km.isKeyguardLocked() || !Notes.isHome(this) || InCall.current() != null) return;
             try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(getPackageName())
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)); } catch (Exception ignored) {}
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)); } catch (Exception x) { Problems.note("Guard.onServiceConnected", x); }
             LockActivity.show(this);
         }, 300);
     }
 
-    @Override public void onDestroy() { try { getContentResolver().unregisterContentObserver(callLog); } catch (Exception ignored) {} instance = null; if (shade != null) shade.destroy(); if (recents != null) recents.hide(); try { unregisterReceiver(screen); } catch (Exception ignored) {} super.onDestroy(); }
+    @Override public void onDestroy() { try { getContentResolver().unregisterContentObserver(callLog); } catch (Exception ignored) { /* it was not registered */ } instance = null; if (shade != null) shade.destroy(); if (recents != null) recents.hide(); try { unregisterReceiver(screen); } catch (Exception ignored) { /* it was not registered */ } super.onDestroy(); }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e == null || e.getPackageName() == null) return;

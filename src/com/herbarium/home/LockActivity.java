@@ -45,7 +45,7 @@ public class LockActivity extends Activity {
         // a call (ringing, or held to the ear with the screen dark) always comes first: never cover it
         if (InCall.current() != null) { CallActivity.bringBack(c); return; }
         if (AlarmActivity.now != null) { AlarmActivity.show(c); return; }     // an alarm ringing comes first too
-        try { c.startActivity(new Intent(c, LockActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)); } catch (Exception ignored) {}
+        try { c.startActivity(new Intent(c, LockActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)); } catch (Exception x) { Problems.note("LockActivity.show", x); }
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -126,7 +126,7 @@ public class LockActivity extends Activity {
         if (InCall.current() != null) { CallActivity.bringBack(this); return; }   // a call came in under the lock screen
         if (AlarmActivity.now != null) { AlarmActivity.show(this); return; }      // so did an alarm
         h.post(tick); showCalls();
-        try { getContentResolver().registerContentObserver(android.provider.CallLog.Calls.CONTENT_URI, true, callLog); } catch (Exception ignored) {}
+        try { getContentResolver().registerContentObserver(android.provider.CallLog.Calls.CONTENT_URI, true, callLog); } catch (Exception x) { Problems.note("LockActivity.onResume", x); }
     }
 
     /** A call answered or returned changes what's waiting: the lock screen updates at once. */
@@ -175,9 +175,9 @@ public class LockActivity extends Activity {
     private final android.content.BroadcastReceiver present = new android.content.BroadcastReceiver() {
         @Override public void onReceive(android.content.Context c, android.content.Intent i) { if (!getIntent().getBooleanExtra("preview", false)) finish(); }
     };
-    @Override protected void onStart() { super.onStart(); try { registerReceiver(present, new android.content.IntentFilter(android.content.Intent.ACTION_USER_PRESENT)); } catch (Exception ignored) {} }
-    @Override protected void onStop() { try { unregisterReceiver(present); } catch (Exception ignored) {} super.onStop(); }
-    @Override protected void onPause() { h.removeCallbacks(tick); try { getContentResolver().unregisterContentObserver(callLog); } catch (Exception ignored) {} super.onPause(); }
+    @Override protected void onStart() { super.onStart(); try { registerReceiver(present, new android.content.IntentFilter(android.content.Intent.ACTION_USER_PRESENT)); } catch (Exception x) { Problems.note("LockActivity.showCalls", x); } }
+    @Override protected void onStop() { try { unregisterReceiver(present); } catch (Exception ignored) { /* it was not registered */ } super.onStop(); }
+    @Override protected void onPause() { h.removeCallbacks(tick); try { getContentResolver().unregisterContentObserver(callLog); } catch (Exception ignored) { /* it was not registered */ } super.onPause(); }
     @Override protected void onDestroy() { if (tts != null) tts.shutdown(); super.onDestroy(); }
     @Override public void onBackPressed() { /* stays until "Open" */ }
 

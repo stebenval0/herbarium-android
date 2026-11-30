@@ -444,7 +444,7 @@ final class CarePages {
         }
         Intent i = pkg == null || pkg.isEmpty() ? null : a.getPackageManager().getLaunchIntentForPackage(pkg);
         try { a.startActivity(i != null ? i : fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-        catch (Exception e) { try { a.startActivity(fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} }
+        catch (Exception e) { try { a.startActivity(fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception x) { Problems.note("CarePages.open", x); } }
     }
 
     // ------------------------------------------------------------------ contacts
@@ -465,7 +465,7 @@ final class CarePages {
                 Person p = new Person(); p.name = name; p.number = number; byName.put(name, p);
                 if (starredOnly && byName.size() >= 8) break;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("CarePages.people", x); }
         out.addAll(byName.values());
         return out;
     }

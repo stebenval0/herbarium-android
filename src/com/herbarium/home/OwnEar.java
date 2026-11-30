@@ -110,14 +110,14 @@ final class OwnEar {
 
     private static void finish(SpeechService s) {
         if (s == null) return;
-        try { s.shutdown(); } catch (Exception ignored) {}
+        try { s.shutdown(); } catch (Exception x) { Problems.note("OwnEar.finish", x); }
         if (service == s) service = null;
     }
 
     /** Stop now, dropping anything half-heard. */
     static void stop() {
         SpeechService s = service; service = null;
-        if (s != null) { try { s.cancel(); } catch (Exception ignored) {} try { s.shutdown(); } catch (Exception ignored) {} }
+        if (s != null) { try { s.cancel(); } catch (Exception ignored) { /* already stopped */ } try { s.shutdown(); } catch (Exception ignored) { /* closing anyway */ } }
     }
 
     private static String field(String json, String k) {

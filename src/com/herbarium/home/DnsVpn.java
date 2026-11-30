@@ -63,7 +63,7 @@ public class DnsVpn extends VpnService {
 
     private synchronized void shutdown() {
         running = false;
-        try { if (tun != null) tun.close(); } catch (Exception ignored) {}
+        try { if (tun != null) tun.close(); } catch (Exception ignored) { /* closing anyway */ }
         tun = null;
         if (reader != null) reader.interrupt();
     }
@@ -176,7 +176,7 @@ public class DnsVpn extends VpnService {
             try {
                 for (InetAddress x : n.getAllByName(target))
                     if (v6 ? x instanceof java.net.Inet6Address : x instanceof Inet4Address) return x.getAddress();
-            } catch (Exception ignored) {}
+            } catch (Exception x) { Problems.note("DnsVpn.safeAddress", x); }
         }
         return null;
     }
@@ -185,7 +185,7 @@ public class DnsVpn extends VpnService {
         for (Upstream u : upstream()) {
             try (DatagramSocket s = new DatagramSocket()) {
                 protect(s);                                  // keep this socket outside our own VPN
-                if (u.net != null) try { u.net.bindSocket(s); } catch (Exception ignored) {}   // and on the network that owns this server
+                if (u.net != null) try { u.net.bindSocket(s); } catch (Exception x) { Problems.note("DnsVpn.forward", x); }   // and on the network that owns this server
                 s.setSoTimeout(1500);
                 s.send(new DatagramPacket(q, q.length, u.dns, 53));
                 byte[] buf = new byte[4096];
@@ -194,7 +194,7 @@ public class DnsVpn extends VpnService {
                     s.receive(r);
                     if (r.getLength() >= 2 && buf[0] == q[0] && buf[1] == q[1]) return java.util.Arrays.copyOf(buf, r.getLength());
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception x) { Problems.note("DnsVpn.forward", x); }
         }
         return null;
     }
@@ -235,7 +235,7 @@ public class DnsVpn extends VpnService {
         try {
             out.add(new Upstream(first, InetAddress.getByName("1.1.1.1")));
             out.add(new Upstream(first, InetAddress.getByName("2606:4700:4700::1111")));
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("DnsVpn.upstream", x); }
         return out;
     }
 

@@ -42,7 +42,7 @@ final class Shade {
         // follow the torch even when something else switches it, so the button never says the wrong thing
         try {
             s.getSystemService(CameraManager.class).registerTorchCallback(torchWatch, new android.os.Handler(android.os.Looper.getMainLooper()));
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Shade.Shade", x); }
     }
 
     static boolean wanted(Context c) { return Theme.prefs(c).getBoolean("shade", true) && Notes.isHome(c); }
@@ -51,12 +51,12 @@ final class Shade {
     void refresh() {
         boolean want = wanted(s);
         if (want && catcher == null) addCatcher();
-        else if (!want && catcher != null) { try { wm.removeView(catcher); } catch (Exception ignored) {} catcher = null; }
+        else if (!want && catcher != null) { try { wm.removeView(catcher); } catch (Exception ignored) { /* already removed */ } catcher = null; }
     }
 
     void destroy() {
-        if (catcher != null) try { wm.removeView(catcher); } catch (Exception ignored) {}
-        try { s.getSystemService(CameraManager.class).unregisterTorchCallback(torchWatch); } catch (Exception ignored) {}
+        if (catcher != null) try { wm.removeView(catcher); } catch (Exception ignored) { /* already removed */ }
+        try { s.getSystemService(CameraManager.class).unregisterTorchCallback(torchWatch); } catch (Exception ignored) { /* it was not registered */ }
         hide();
     }
 
@@ -183,7 +183,7 @@ final class Shade {
     /** Open one of Android's pages; a phone without it just stays put. */
     private void go(Intent i) {
         try { s.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-        catch (Exception e) { try { s.startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} }
+        catch (Exception e) { try { s.startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception x) { Problems.note("Shade.go", x); } }
     }
 
     /** Slide the shade back up (as it came down), then take it away. */
@@ -193,10 +193,10 @@ final class Shade {
         panel = null;
         p.animate().cancel();
         p.animate().translationY(-p.getHeight()).setDuration(200).setInterpolator(new android.view.animation.AccelerateInterpolator(1.5f))
-                .withEndAction(() -> { try { wm.removeView(p); } catch (Exception ignored) {} }).start();
+                .withEndAction(() -> { try { wm.removeView(p); } catch (Exception ignored) { /* already removed */ } }).start();
     }
     /** Gone at once (the screen went off, a call is coming, or the shade is being redrawn). */
-    void hideNow() { if (panel != null) { panel.animate().cancel(); try { wm.removeView(panel); } catch (Exception ignored) {} panel = null; } }
+    void hideNow() { if (panel != null) { panel.animate().cancel(); try { wm.removeView(panel); } catch (Exception ignored) { /* already removed */ } panel = null; } }
     private boolean instant;
     private void rebuild() { hideNow(); instant = true; show(); instant = false; }
 
@@ -230,7 +230,7 @@ final class Shade {
             CameraManager cm = s.getSystemService(CameraManager.class);
             if (torchId == null) for (String id : cm.getCameraIdList()) { Boolean f = cm.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE); if (f != null && f) { torchId = id; break; } }
             if (torchId != null) { torch = !torch; cm.setTorchMode(torchId, torch); }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Shade.toggleTorch", x); }
     }
     private void toggleDnd(NotificationManager nm) {
         if (nm == null) return;
@@ -244,6 +244,6 @@ final class Shade {
             Settings.System.putInt(s.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
             int cur = Settings.System.getInt(s.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128);
             Settings.System.putInt(s.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, Math.max(5, Math.min(255, cur + d)));
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Shade.brightness", x); }
     }
 }

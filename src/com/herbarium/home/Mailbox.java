@@ -85,26 +85,26 @@ final class Mailbox {
                 nn.put(new JSONObject().put("at", now()).put("text", "✓ Done: " + (what.length() > 120 ? what.substring(0, 120) : what)).put("tick", id));
             }
             n.put("done", nd); n.put("notes", nn); saveNotes(c, n);
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Mailbox.toggle", x); }
     }
 
     static void tell(Context c, String text) {
         text = text.trim().replaceAll("\\s+", " ");
         if (text.isEmpty()) return;
         try { JSONObject n = notes(c); n.getJSONArray("notes").put(new JSONObject().put("at", now()).put("text", text.length() > 500 ? text.substring(0, 500) : text)); saveNotes(c, n); }
-        catch (Exception ignored) {}
+        catch (Exception ignored) { /* a JSON put cannot fail here */ }
     }
 
     static void unnote(Context c, int index) {
         try { JSONObject n = notes(c); JSONArray ns = n.getJSONArray("notes"), out = new JSONArray(); for (int i = 0; i < ns.length(); i++) if (i != index) out.put(ns.get(i)); n.put("notes", out); saveNotes(c, n); }
-        catch (Exception ignored) {}
+        catch (Exception ignored) { /* a JSON put cannot fail here */ }
     }
 
     static String now() { SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US); f.setTimeZone(TimeZone.getTimeZone("UTC")); return f.format(new java.util.Date()); }
     static long parse(String iso) {
         if (iso == null || iso.isEmpty()) return 0;
         for (String fmt : new String[]{"yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX", "yyyy-MM-dd'T'HH:mmX"}) {
-            try { return new SimpleDateFormat(fmt, Locale.US).parse(iso.replace("Z", "+00:00").replaceAll("([+-]\\d\\d):(\\d\\d)$", "$1$2")).getTime(); } catch (Exception ignored) {}
+            try { return new SimpleDateFormat(fmt, Locale.US).parse(iso.replace("Z", "+00:00").replaceAll("([+-]\\d\\d):(\\d\\d)$", "$1$2")).getTime(); } catch (Exception x) { Problems.note("Mailbox.parse", x); }
         }
         return 0;
     }
@@ -120,7 +120,7 @@ final class Mailbox {
             for (int i = 0; i < ns.length(); i++) if (parse(ns.getJSONObject(i).optString("at")) > through) nn.put(ns.get(i));
             for (int i = 0; i < d.length(); i++) if (ids.contains(d.optString(i))) nd.put(d.optString(i));
             n.put("notes", nn); n.put("done", nd); saveNotes(c, n);
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Mailbox.prune", x); }
     }
 
     // ---------------------------------------------------------------- talking to GitHub (background thread only)

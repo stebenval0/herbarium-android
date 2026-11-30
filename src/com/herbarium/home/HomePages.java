@@ -99,7 +99,7 @@ final class HomePages {
                 Recent r = new Recent(); r.number = n; r.name = book.name(n); r.at = c.getLong(2); r.type = type;
                 seen.put(k, r);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("HomePages.recent", x); }
         out.addAll(seen.values());
         return out;
     }
@@ -152,7 +152,7 @@ final class HomePages {
     /** Put a conversation away (until a newer message arrives). */
     static void putAway(android.content.Context c, long thread, long latest) {
         android.content.SharedPreferences p = Theme.prefs(c);
-        try { org.json.JSONObject o = new org.json.JSONObject(p.getString("msgsDone", "{}")); o.put(String.valueOf(thread), latest); p.edit().putString("msgsDone", o.toString()).apply(); } catch (Exception ignored) {}
+        try { org.json.JSONObject o = new org.json.JSONObject(p.getString("msgsDone", "{}")); o.put(String.valueOf(thread), latest); p.edit().putString("msgsDone", o.toString()).apply(); } catch (Exception x) { Problems.note("HomePages.msgsDone", x); }
     }
 
     static boolean putAway(android.content.Context c, Texts.Conv v) {

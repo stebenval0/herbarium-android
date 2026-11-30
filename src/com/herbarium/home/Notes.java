@@ -35,7 +35,7 @@ public class Notes extends NotificationListenerService {
         JSONObject json() {
             JSONObject o = new JSONObject();
             try { o.put("key", key).put("pkg", pkg).put("app", app).put("title", title).put("text", text).put("cat", category)
-                    .put("person", person).put("when", when).put("msg", message).put("call", call).put("imp", important); } catch (Exception ignored) {}
+                    .put("person", person).put("when", when).put("msg", message).put("call", call).put("imp", important); } catch (Exception x) { Problems.note("Notes.json", x); }
             return o;
         }
         static Note of(JSONObject o) {
@@ -72,7 +72,7 @@ public class Notes extends NotificationListenerService {
         try {
             JSONArray a = new JSONArray(Theme.prefs(c).getString("notes2", "[]"));
             for (int i = 0; i < a.length(); i++) out.add(Note.of(a.getJSONObject(i)));
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Notes.load", x); }
         return cache = out;
     }
 
@@ -96,12 +96,12 @@ public class Notes extends NotificationListenerService {
     static synchronized void dismiss(Context c, String key) {
         if (key.startsWith(MISSED)) { Missed.aside(c, key.substring(MISSED.length())); return; }   // a missed call: put aside until they ring again
         List<Note> l = all(c); l.removeIf(n -> n.key.equals(key)); save(c, l); OPEN.remove(key);
-        Notes s = instance; if (s != null) try { s.cancelNotification(key); } catch (Exception ignored) {}
+        Notes s = instance; if (s != null) try { s.cancelNotification(key); } catch (Exception x) { Problems.note("Notes.dismiss", x); }
     }
     static synchronized void clearAll(Context c) {
         if (!Care.on(c)) { Context app = c.getApplicationContext(); new Thread(() -> { for (Missed.Call m : Missed.waiting(app, true)) Missed.aside(app, m.number); }).start(); }   // (Caretaken keeps calls to return until they're returned)
         List<Note> keep = new ArrayList<>(); save(c, keep); OPEN.clear();
-        Notes s = instance; if (s != null) try { s.cancelAllNotifications(); } catch (Exception ignored) {}
+        Notes s = instance; if (s != null) try { s.cancelAllNotifications(); } catch (Exception x) { Problems.note("Notes.clearAll", x); }
     }
 
     /** Fire a notification's PendingIntent so that it may open an app. Since Android 14 a sender targeting 34
@@ -133,7 +133,7 @@ public class Notes extends NotificationListenerService {
     // ---------------------------------------------------------------- listening
     @Override public void onListenerConnected() {
         instance = this;
-        try { for (StatusBarNotification s : getActiveNotifications()) take(s); } catch (Exception ignored) {}
+        try { for (StatusBarNotification s : getActiveNotifications()) take(s); } catch (Exception x) { Problems.note("Notes.onListenerConnected", x); }
     }
     @Override public void onListenerDisconnected() { instance = null; }
 
@@ -142,14 +142,14 @@ public class Notes extends NotificationListenerService {
         Guard.allow(a, "settings");
         Intent detail = new Intent("android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS")
                 .putExtra("android.provider.extra.NOTIFICATION_LISTENER_COMPONENT_NAME", new android.content.ComponentName(a, Notes.class).flattenToString());
-        try { a.startActivity(detail); return; } catch (Exception ignored) {}
-        try { a.startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception ignored) {}
+        try { a.startActivity(detail); return; } catch (Exception x) { Problems.note("Notes.askAccess", x); }
+        try { a.startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception x) { Problems.note("Notes.askAccess", x); }
     }
 
     /** Herbarium's App info page: where ⋮ → "Allow restricted settings" lives. */
     static void openAppInfo(android.app.Activity a) {
         Guard.allow(a, "settings");
-        try { a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", a.getPackageName(), null))); } catch (Exception ignored) {}
+        try { a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", a.getPackageName(), null))); } catch (Exception x) { Problems.note("Notes.openAppInfo", x); }
     }
 
     @Override public void onNotificationRemoved(StatusBarNotification s) { AlarmActivity.ended(this, s.getKey()); }
@@ -197,7 +197,7 @@ public class Notes extends NotificationListenerService {
             save(this, l);
         }
         // alarms are never tidied away (an "upcoming alarm" notice holds its "dismiss early" control)
-        if (tidy(this) && s.isClearable() && !note.call && !Notification.CATEGORY_ALARM.equals(n.category)) { try { cancelNotification(s.getKey()); } catch (Exception ignored) {} }
+        if (tidy(this) && s.isClearable() && !note.call && !Notification.CATEGORY_ALARM.equals(n.category)) { try { cancelNotification(s.getKey()); } catch (Exception x2) { Problems.note("Notes.take", x2); } }
     }
 
     private String label(String pkg) {

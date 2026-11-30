@@ -28,7 +28,7 @@ final class State {
         SharedPreferences sp = cachedPrefs;
         if (sp != null) return sp;
         Context dp = Theme.store(c);
-        if (!moved) { moved = true; try { dp.moveSharedPreferencesFrom(c.getApplicationContext(), "clausus"); } catch (Exception ignored) {} }
+        if (!moved) { moved = true; try { dp.moveSharedPreferencesFrom(c.getApplicationContext(), "clausus"); } catch (Exception x) { Problems.note("State.prefs", x); } }
         return cachedPrefs = dp.getSharedPreferences("clausus", Context.MODE_PRIVATE);
     }
 
@@ -84,7 +84,7 @@ final class State {
         try {
             android.telecom.TelecomManager tm = c.getSystemService(android.telecom.TelecomManager.class);
             if (tm != null && pkg.equals(tm.getDefaultDialerPackage())) return true;
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("State.essential", x); }
         String ime = android.provider.Settings.Secure.getString(c.getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
         return ime != null && ime.startsWith(pkg + "/");
     }

@@ -49,7 +49,7 @@ final class Paper {
     static Bitmap paint(android.content.Context ctx, int w, int h, Theme t) {
         Bitmap b = background(w, h, t);
         java.io.File f = new java.io.File(Theme.cache(ctx), "paper-" + key(w, h, t) + ".png");
-        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } catch (Exception ignored) {}
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } catch (Exception x) { Problems.note("Paper.paint", x); }
         return b;
     }
 

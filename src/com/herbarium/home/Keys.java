@@ -75,7 +75,7 @@ public class Keys extends InputMethodService {
         try {
             android.view.inputmethod.InputMethodManager imm = c.getSystemService(android.view.inputmethod.InputMethodManager.class);
             for (android.view.inputmethod.InputMethodInfo i : imm.getEnabledInputMethodList()) if (i.getPackageName().equals(c.getPackageName())) return true;
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Keys.enabled", x); }
         return false;
     }
 
@@ -91,7 +91,7 @@ public class Keys extends InputMethodService {
                     android.view.inputmethod.InputMethodInfo cur = c.getSystemService(android.view.inputmethod.InputMethodManager.class).getCurrentInputMethodInfo();
                     return cur != null && cur.getPackageName().equals(c.getPackageName());
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception x) { Problems.note("Keys.isDefault", x); }
             return false;
         }
     }
@@ -238,7 +238,7 @@ public class Keys extends InputMethodService {
         if (!words.isEmpty()) return;
         try (BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open("words.txt"), "UTF-8"))) {
             String line; while ((line = r.readLine()) != null) for (String w : line.trim().split("\\s+")) if (!w.isEmpty() && !words.contains(w)) words.add(w);
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Keys.loadWords", x); }
         try { learned = new JSONObject(wordStore().getString("learned", "{}")); } catch (Exception e) { learned = new JSONObject(); }
     }
 
@@ -317,7 +317,7 @@ public class Keys extends InputMethodService {
                 if (least != null) learned.remove(least);
             }
             wordStore().edit().putString("learned", learned.toString()).apply();
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Keys.learn", x); }
     }
 
     // ------------------------------------------------------------------ voice typing
@@ -415,7 +415,7 @@ public class Keys extends InputMethodService {
 
     private void stopListening() {
         if (usingOwn && listening) OwnEar.stop();
-        if (sr != null && listening && !usingOwn) { try { sr.cancel(); } catch (Exception ignored) {} }
+        if (sr != null && listening && !usingOwn) { try { sr.cancel(); } catch (Exception ignored) { /* already stopped */ } }
         listening = false;
         if (mic != null) mic.on(false);
     }

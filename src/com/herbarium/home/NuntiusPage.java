@@ -61,7 +61,7 @@ final class NuntiusPage {
                 host.addView(Ui.heading(a, t, "Messages"));
                 for (int i = 0; i < msgs.length(); i++) {
                     JSONObject m = msgs.optJSONObject(i); if (m == null) continue;
-                    JSONObject idObj = new JSONObject(); try { idObj.put("from", m.optString("from")).put("subject", m.optString("gist")); if (m.has("id")) idObj.put("id", m.optString("id")); } catch (Exception ignored) {}
+                    JSONObject idObj = new JSONObject(); try { idObj.put("from", m.optString("from")).put("subject", m.optString("gist")); if (m.has("id")) idObj.put("id", m.optString("id")); } catch (Exception ignored) { /* a JSON put cannot fail here */ }
                     String who = (m.optBoolean("unread") ? "● " : "") + m.optString("from") + (m.optString("app").isEmpty() ? "" : " · " + m.optString("app")) + (m.optString("when").isEmpty() ? "" : " · " + m.optString("when"));
                     item(Mailbox.itemId(idObj), m.optString("from") + ": " + m.optString("gist"), who, null, m.optString("gist"), m.optBoolean("reply"), null);
                 }

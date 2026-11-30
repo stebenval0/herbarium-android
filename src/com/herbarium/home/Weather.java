@@ -50,7 +50,7 @@ final class Weather {
                 try {
                     e.putLong("sunrise", f.parse(d.getJSONArray("sunrise").getString(0)).getTime());
                     e.putLong("sunset", f.parse(d.getJSONArray("sunset").getString(0)).getTime());
-                } catch (Exception ignored) {}
+                } catch (Exception x) { Problems.note("Weather.refresh", x); }
             }
             e.apply();
             return true;

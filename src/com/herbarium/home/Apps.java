@@ -104,7 +104,7 @@ final class Apps {
                     String plain = OLD_NAMES.getOrDefault(ch, ch);           // layouts saved before the plain names
                     for (int i = 0; i < arr.length(); i++) place.put(arr.getString(i), plain);
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception x) { Problems.note("Apps.chapters", x); }
         } else {
             int known = 0;
             for (Object[] ch : MINE) for (String p : (String[]) ch[1]) if (byPkg.containsKey(p)) known++;
@@ -159,7 +159,7 @@ final class Apps {
                 case ApplicationInfo.CATEGORY_ACCESSIBILITY: return "Health";
                 default: break;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Apps.guess", x); }
         return "Other";
     }
 

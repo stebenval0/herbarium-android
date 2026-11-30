@@ -37,7 +37,7 @@ public class NewContact extends JobService {
                 .setTriggerContentUpdateDelay(20_000)       // let him finish typing the contact
                 .setTriggerContentMaxDelay(120_000)
                 .build();
-        try { js.schedule(j); } catch (Exception ignored) {}
+        try { js.schedule(j); } catch (Exception x) { Problems.note("NewContact.watch", x); }
     }
 
     /** Every number in the contacts (last 10 digits) and whose it is. */
@@ -50,13 +50,13 @@ public class NewContact extends JobService {
                 if (n.length() >= 3 && !m.containsKey(n)) m.put(n, cur.getString(1) == null ? "" : cur.getString(1) + "\u0001" + cur.getString(0));
                 else if (n.length() >= 3 && m.get(n).isEmpty()) m.put(n, "\u0001" + cur.getString(0));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("NewContact.numbers", x); }
         return m;
     }
 
     private static Set<String> saved(Context c) {
         Set<String> s = new TreeSet<>();
-        try { JSONArray a = new JSONArray(Theme.prefs(c).getString("contactNumbers", "[]")); for (int i = 0; i < a.length(); i++) s.add(a.optString(i)); } catch (Exception ignored) {}
+        try { JSONArray a = new JSONArray(Theme.prefs(c).getString("contactNumbers", "[]")); for (int i = 0; i < a.length(); i++) s.add(a.optString(i)); } catch (Exception x) { Problems.note("NewContact.saved", x); }
         return s;
     }
     private static void save(Context c, Set<String> s) { Theme.prefs(c).edit().putString("contactNumbers", new JSONArray(s).toString()).apply(); }

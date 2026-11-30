@@ -40,7 +40,7 @@ public final class Report {
                     if (k == null) { k = Calls.inContacts(c, a) || Calls.onList(c, a); known.put(a, k); }
                     if (!k) texts++;
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception x) { Problems.note("Report.counts", x); }
         }
         return new int[]{calls, texts};
     }

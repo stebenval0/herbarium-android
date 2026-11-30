@@ -41,7 +41,7 @@ final class Calls {
         String n = norm(number); if (n.isEmpty()) return;
         JSONArray a = list(c, "allowed");
         for (int i = 0; i < a.length(); i++) if (norm(a.optJSONObject(i).optString("number")).equals(n)) return;
-        try { a.put(new JSONObject().put("name", name == null ? "" : name.trim()).put("number", number.trim())); } catch (Exception ignored) {}
+        try { a.put(new JSONObject().put("name", name == null ? "" : name.trim()).put("number", number.trim())); } catch (Exception ignored) { /* a JSON put cannot fail here */ }
         save(c, "allowed", a);
         // allowing someone from "Recently declined" takes them off that list
         JSONArray d = list(c, "declined"), keep = new JSONArray();
@@ -103,7 +103,7 @@ final class Calls {
 
     static void declined(Context c, String number) {
         JSONArray d = list(c, "declined"), out = new JSONArray();
-        try { out.put(new JSONObject().put("number", number == null || number.isEmpty() ? "Hidden number" : number).put("at", System.currentTimeMillis())); } catch (Exception ignored) {}
+        try { out.put(new JSONObject().put("number", number == null || number.isEmpty() ? "Hidden number" : number).put("at", System.currentTimeMillis())); } catch (Exception ignored) { /* a JSON put cannot fail here */ }
         for (int i = 0; i < d.length() && out.length() < 30; i++) out.put(d.optJSONObject(i));
         save(c, "declined", out);
     }
@@ -126,7 +126,7 @@ final class Calls {
                 if (n == null) continue;
                 try { if (tm != null && tm.isEmergencyNumber(n)) return true; } catch (Exception e) { if (n.equals("911") || n.equals("112")) return true; }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Calls.afterEmergencyCall", x); }
         return false;
     }
 

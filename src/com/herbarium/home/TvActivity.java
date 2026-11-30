@@ -141,17 +141,17 @@ public class TvActivity extends Activity {
         if (!allowed()) { status.setText("Herbarium needs permission to use Bluetooth."); return; }
         if (!tv.bluetoothOn()) {
             status.setText("Bluetooth is off.");
-            pairing.addView(Ui.primary(this, t, "Turn Bluetooth on", v -> { try { startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)); } catch (Exception ignored) {} }), Ui.wide());
+            pairing.addView(Ui.primary(this, t, "Turn Bluetooth on", v -> { try { startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)); } catch (Exception x) { Problems.note("TvActivity.refresh", x); } }), Ui.wide());
             return;
         }
         if (tv.connected()) { status.setText("Connected to " + tv.tvName() + "."); return; }
         if (tv.saved() != null) { status.setText("Reaching " + tv.tvName() + "… (is it switched on?)"); return; }
         status.setText("Not paired with a television yet.");
         String me = "this phone";
-        try { BluetoothManager m = getSystemService(BluetoothManager.class); if (m != null && m.getAdapter().getName() != null) me = "“" + m.getAdapter().getName() + "”"; } catch (SecurityException ignored) {}
+        try { BluetoothManager m = getSystemService(BluetoothManager.class); if (m != null && m.getAdapter().getName() != null) me = "“" + m.getAdapter().getName() + "”"; } catch (SecurityException x) { Problems.note("TvActivity.refresh", x); }
         pairing.addView(Ui.text(this, t, "Once only. On the television, open Settings → Controllers & Bluetooth Devices → Other Bluetooth Devices → Add Bluetooth Devices. Then tap the button below, choose " + me + " on the television, and accept the pairing on both.", 17, t.ink, Theme.regular), Ui.wide());
         pairing.addView(Ui.primary(this, t, "Let the television find this phone", v -> {
-            try { startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120)); } catch (Exception ignored) {}
+            try { startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120)); } catch (Exception x) { Problems.note("TvActivity.refresh", x); }
         }), Ui.wide(t.sdp(10)));
     }
 }

@@ -44,7 +44,7 @@ final class Recents {
         try {
             android.content.pm.PackageManager pm = s.getPackageManager();
             labels.put(pkg, String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))));
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Recents.label", x); }
     }
 
     /** The paper for the current look and screen size, made (or read from disk) in the background. */
@@ -66,7 +66,7 @@ final class Recents {
         if (!isSwitcher(cls) || pkg == null) return false;
         if (recentsPkg == null) {
             String comp = "";
-            try { int id = android.content.res.Resources.getSystem().getIdentifier("config_recentsComponentName", "string", "android"); if (id != 0) comp = android.content.res.Resources.getSystem().getString(id); } catch (Exception ignored) {}
+            try { int id = android.content.res.Resources.getSystem().getIdentifier("config_recentsComponentName", "string", "android"); if (id != 0) comp = android.content.res.Resources.getSystem().getString(id); } catch (Exception x) { Problems.note("Recents.isSwitcher", x); }
             recentsPkg = comp.contains("/") ? comp.substring(0, comp.indexOf('/')) : "";
         }
         // (phone makers often override that setting, and the override isn't visible here: any launcher counts)
@@ -97,7 +97,7 @@ final class Recents {
     boolean showing() { return panel != null; }
 
     private final Runnable hideLater = this::hide;
-    void hide() { main.removeCallbacks(hideLater); if (panel != null) { try { wm.removeView(panel); } catch (Exception ignored) {} panel = null; col = null; } }
+    void hide() { main.removeCallbacks(hideLater); if (panel != null) { try { wm.removeView(panel); } catch (Exception ignored) { /* already removed */ } panel = null; col = null; } }
 
     void show() {
         if (panel != null) return;
@@ -180,7 +180,7 @@ final class Recents {
                 android.view.accessibility.AccessibilityNodeInfo r = w.getRoot();
                 if (r != null && r.getPackageName() != null && sw.contentEquals(r.getPackageName())) return r;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Recents.switcherRoot", x); }
         return null;
     }
 
@@ -191,7 +191,7 @@ final class Recents {
                 android.view.accessibility.AccessibilityNodeInfo r = w.getRoot();
                 return r == null || r.getPackageName() == null ? null : r.getPackageName().toString();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Recents.topApp", x); }
         return null;
     }
 
@@ -220,7 +220,7 @@ final class Recents {
             boolean done = c != null && c.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
             if (done) {   // lift the page the moment the app is in front (not a beat later)
                 for (int k = 0; k < 30; k++) {
-                    try { Thread.sleep(50); } catch (Exception ignored) {}
+                    try { Thread.sleep(50); } catch (Exception ignored) { /* woken early is fine */ }
                     if (pkg.equals(topApp())) break;
                 }
                 main.post(this::hide);
@@ -228,7 +228,7 @@ final class Recents {
             }
             main.post(() -> {
                 android.content.Intent i = s.getPackageManager().getLaunchIntentForPackage(pkg);
-                if (i != null) try { s.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)); } catch (Exception ignored) {}
+                if (i != null) try { s.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)); } catch (Exception x) { Problems.note("Recents.open", x); }
             });
         });
     }
@@ -258,7 +258,7 @@ final class Recents {
     }
 
     private void stop(String pkg) {
-        try { s.getSystemService(android.app.ActivityManager.class).killBackgroundProcesses(pkg); } catch (Exception ignored) {}
+        try { s.getSystemService(android.app.ActivityManager.class).killBackgroundProcesses(pkg); } catch (Exception x) { Problems.note("Recents.stop", x); }
     }
 
     /** Back goes where it goes from Android's switcher: to the app you came from (Android's own Back doesn't close

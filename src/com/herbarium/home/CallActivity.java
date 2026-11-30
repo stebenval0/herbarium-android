@@ -36,7 +36,7 @@ public class CallActivity extends Activity {
     /** Put the call screen in front again (the lock screen hands over to it). */
     static void bringBack(Context c) {
         try { c.startActivity(new android.content.Intent(c, CallActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP | android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); }
-        catch (Exception ignored) {}
+        catch (Exception x) { Problems.note("CallActivity.bringBack", x); }
     }
 
     /** The caller's name (contacts or Herbarium's list), else their number written out, else "Someone". */
@@ -139,7 +139,7 @@ public class CallActivity extends Activity {
             android.telecom.TelecomManager tm = getSystemService(android.telecom.TelecomManager.class);
             for (android.telecom.PhoneAccountHandle h : sims) {
                 CharSequence label = null;
-                try { label = tm.getPhoneAccount(h).getLabel(); } catch (Exception ignored) {}
+                try { label = tm.getPhoneAccount(h).getLabel(); } catch (Exception x) { Problems.note("CallActivity.render", x); }
                 col.addView(Ui.primary(this, t, "Call with " + (label == null ? "this SIM" : label), v -> call.phoneAccountSelected(h, false)), Ui.wide(t.sdp(10)));
             }
         }

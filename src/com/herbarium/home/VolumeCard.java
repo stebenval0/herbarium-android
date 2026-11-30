@@ -53,7 +53,7 @@ final class VolumeCard {
             if (!up && st == AudioManager.STREAM_RING && Care.on(c) && am.getStreamVolume(st) <= Math.round(am.getStreamMaxVolume(st) * .6f)) return;
             am.adjustStreamVolume(st, up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
             if (up && am.getStreamVolume(st) == 0) am.setStreamVolume(st, 1, 0);
-        } catch (Exception ignored) {}     // Do Not Disturb can refuse ringer changes
+        } catch (Exception x) { Problems.note("VolumeCard.step", x); }     // Do Not Disturb can refuse ringer changes
     }
 
     static void show(AccessibilityService s, AudioManager am) {
@@ -87,7 +87,7 @@ final class VolumeCard {
 
     static void hide() {
         View c = card; card = null;
-        if (c != null) try { c.getContext().getSystemService(WindowManager.class).removeView(c); } catch (Exception ignored) {}
+        if (c != null) try { c.getContext().getSystemService(WindowManager.class).removeView(c); } catch (Exception ignored) { /* already removed */ }
     }
 
     /** A row of dots: filled sage up to the level, hollow beyond. */

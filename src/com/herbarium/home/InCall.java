@@ -53,7 +53,7 @@ public class InCall extends InCallService {
             android.net.Uri hd = c.getDetails().getHandle();
             android.telephony.TelephonyManager tm = getSystemService(android.telephony.TelephonyManager.class);
             if (c.getDetails().getCallDirection() == Call.Details.DIRECTION_OUTGOING && hd != null && tm != null && tm.isEmergencyNumber(hd.getSchemeSpecificPart())) Calls.emergencyDialled(this);
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("InCall.onCallAdded", x); }
         show();
         changed();
     }
@@ -101,7 +101,7 @@ public class InCall extends InCallService {
             android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
             if (android.os.Build.VERSION.SDK_INT >= 33) o.setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR);   // never an icon
             startActivity(i, o.toBundle());
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("InCall.show", x); }
         Call c = current();
         if (c != null) notifyOngoing(c);
     }

@@ -92,14 +92,14 @@ public class Pair extends BroadcastReceiver {
         if (i.getBooleanExtra("unmute", false)) {      // testing/repair: unmute and restore music and the ringer
             android.media.AudioManager am = c.getSystemService(android.media.AudioManager.class);
             for (int st : new int[]{android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.STREAM_RING}) {
-                try { am.adjustStreamVolume(st, android.media.AudioManager.ADJUST_UNMUTE, 0); if (am.getStreamVolume(st) < 2) am.setStreamVolume(st, Math.max(2, am.getStreamMaxVolume(st) * 4 / 10), 0); } catch (Exception ignored) {}
+                try { am.adjustStreamVolume(st, android.media.AudioManager.ADJUST_UNMUTE, 0); if (am.getStreamVolume(st) < 2) am.setStreamVolume(st, Math.max(2, am.getStreamMaxVolume(st) * 4 / 10), 0); } catch (Exception x) { Problems.note("Pair.onReceive", x); }
             }
             setResultData("unmuted"); return;
         }
         if (i.getBooleanExtra("contactsDry", false)) {     // testing: what the new-contact alert would say now, nothing sent, nothing remembered
             java.util.Map<String, String> now = NewContact.numbers(c); java.util.List<String[]> added = new java.util.ArrayList<>();
             java.util.Set<String> before = new java.util.TreeSet<>();
-            try { org.json.JSONArray a = new org.json.JSONArray(Theme.prefs(c).getString("contactNumbers", "[]")); for (int k = 0; k < a.length(); k++) before.add(a.optString(k)); } catch (Exception ignored) {}
+            try { org.json.JSONArray a = new org.json.JSONArray(Theme.prefs(c).getString("contactNumbers", "[]")); for (int k = 0; k < a.length(); k++) before.add(a.optString(k)); } catch (Exception x) { Problems.note("Pair.onReceive", x); }
             for (java.util.Map.Entry<String, String> e : now.entrySet()) if (!before.contains(e.getKey())) { String[] v = e.getValue().split("\u0001", 2); added.add(new String[]{v[0], v.length > 1 ? v[1] : e.getKey()}); }
             setResultData("known=" + before.size() + " now=" + now.size() + " " + (added.isEmpty() ? "nothing new" : NewContact.text(added))); return;
         }

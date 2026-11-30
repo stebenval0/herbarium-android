@@ -39,7 +39,7 @@ public class ClaususService extends Service {
 
     static void start(Context c) {
         if (Care.callsOnly(c) && State.token(c).isEmpty()) return;     // calls only, and no keeper: no Clausus notice on his phone
-        try { c.startForegroundService(new Intent(c, ClaususService.class)); } catch (Exception ignored) {}   // Android may refuse a start from the background; Guard and Home try again later
+        try { c.startForegroundService(new Intent(c, ClaususService.class)); } catch (Exception x) { Problems.note("ClaususService.start", x); }   // Android may refuse a start from the background; Guard and Home try again later
     }
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -68,7 +68,7 @@ public class ClaususService extends Service {
     private void run() {
         while (running) {
             try { cycle(); } catch (Throwable t) { Log.w(TAG, "cycle", t); }
-            try { Thread.sleep(20_000); } catch (InterruptedException ignored) {}
+            try { Thread.sleep(20_000); } catch (InterruptedException ignored) { /* woken early is fine */ }
         }
     }
 
@@ -211,12 +211,12 @@ public class ClaususService extends Service {
                     State.prefs(this).edit().putString("dnsWas", mode).apply();
                     Settings.Global.putString(cr, "private_dns_mode", "off");
                 }
-            } catch (SecurityException ignored) {}
+            } catch (SecurityException x) { Problems.note("ClaususService.enforce", x); }
             if (VpnService.prepare(this) == null) startService(new Intent(this, DnsVpn.class));
         } else {
             String was = State.prefs(this).getString("dnsWas", null);
             if (was != null) {
-                try { Settings.Global.putString(cr, "private_dns_mode", was); } catch (SecurityException ignored) {}
+                try { Settings.Global.putString(cr, "private_dns_mode", was); } catch (SecurityException x) { Problems.note("ClaususService.enforce", x); }
                 State.prefs(this).edit().remove("dnsWas").apply();
             }
             if (DnsVpn.running) startService(new Intent(this, DnsVpn.class).setAction(DnsVpn.STOP));

@@ -58,7 +58,7 @@ public class NotNowActivity extends Activity {
 
     private void show(Intent i) {
         String why = i.getStringExtra("why"), pkg = i.getStringExtra("pkg"), name = pkg == null ? "That" : pkg;
-        try { PackageManager pm = getPackageManager(); name = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(); } catch (Exception ignored) {}
+        try { PackageManager pm = getPackageManager(); name = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(); } catch (Exception x) { Problems.note("NotNowActivity.show", x); }
         what.setText(why != null ? why : name + " is behind the garden wall while Clausus is on.");
         long rem = State.remaining(this);
         when.setText(State.always(this) ? "It stays closed until Clausus is switched off on the computer." : rem > 0 ? "It opens again in " + State.fmt(rem) + "." : "It's open again now.");

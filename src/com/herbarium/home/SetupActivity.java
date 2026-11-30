@@ -359,7 +359,7 @@ public class SetupActivity extends Activity {
     private void openGuardSwitch() {
         Intent direct = new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
                 .putExtra(Intent.EXTRA_COMPONENT_NAME, new ComponentName(this, Guard.class).flattenToString());
-        try { startActivity(direct); return; } catch (Exception ignored) {}
+        try { startActivity(direct); return; } catch (Exception x) { Problems.note("SetupActivity.openGuardSwitch", x); }
         startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }
 
@@ -506,7 +506,7 @@ public class SetupActivity extends Activity {
         if (!granted(this, Manifest.permission.WRITE_CONTACTS)) { requestPermissions(new String[]{Manifest.permission.WRITE_CONTACTS}, 3); return; }
         if (on && CarePages.starred(this).size() >= 8) return;
         ContentValues v = new ContentValues(); v.put(ContactsContract.Contacts.STARRED, on ? 1 : 0);
-        try { getContentResolver().update(ContactsContract.Contacts.CONTENT_URI, v, ContactsContract.Contacts.DISPLAY_NAME + " = ?", new String[]{name}); } catch (Exception ignored) {}
+        try { getContentResolver().update(ContactsContract.Contacts.CONTENT_URI, v, ContactsContract.Contacts.DISPLAY_NAME + " = ?", new String[]{name}); } catch (Exception x) { Problems.note("SetupActivity.star", x); }
     }
 
     private void itemTexts(LinearLayout col) {
@@ -783,7 +783,7 @@ public class SetupActivity extends Activity {
                 ByteArrayOutputStream b = new ByteArrayOutputStream();
                 try (InputStream in = h.getInputStream()) { byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) > 0) b.write(buf, 0, n); }
                 found = new JSONObject(b.toString("UTF-8")).optJSONArray("results");
-            } catch (Exception ignored) {}
+            } catch (Exception x) { Problems.note("SetupActivity.lookup", x); }
             final JSONArray f = found;
             ui.post(() -> {
                 results.removeAllViews();

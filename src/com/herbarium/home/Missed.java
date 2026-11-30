@@ -70,7 +70,7 @@ final class Missed {
                 }
                 m.times++;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Missed.waiting", x); }
         out.addAll(byNumber.values());
         return out;
     }
@@ -81,7 +81,7 @@ final class Missed {
             Uri u = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number));
             try (Cursor cur = c.getContentResolver().query(u, new String[]{ContactsContract.PhoneLookup.DISPLAY_NAME}, null, null, null)) {
                 if (cur != null && cur.moveToFirst() && cur.getString(0) != null) return cur.getString(0);
-            } catch (Exception ignored) {}
+            } catch (Exception x) { Problems.note("Missed.name", x); }
         }
         org.json.JSONArray a = Calls.list(c, "allowed");
         for (int i = 0; i < a.length(); i++) {
@@ -106,7 +106,7 @@ final class Missed {
     /** "Not now": stop showing this person's missed calls (until they call again). */
     static void aside(Context c, String number) {
         JSONObject o = putAside(c);
-        try { o.put(Calls.norm(number), System.currentTimeMillis()); } catch (Exception ignored) {}
+        try { o.put(Calls.norm(number), System.currentTimeMillis()); } catch (Exception x) { Problems.note("Missed.aside", x); }
         Theme.prefs(c).edit().putString("missedAside", o.toString()).apply();
         notifyWaiting(c);
         c.sendBroadcast(new Intent(CHANGED).setPackage(c.getPackageName()));
@@ -120,7 +120,7 @@ final class Missed {
         // straight to Telecom when allowed: works over the lock screen too (an ACTION_CALL activity can't show there)
         if (canCall(c)) {
             try { android.telecom.TelecomManager tm = c.getSystemService(android.telecom.TelecomManager.class); if (tm != null) { tm.placeCall(tel, new android.os.Bundle()); return; } }
-            catch (Exception ignored) {}
+            catch (Exception x) { Problems.note("Missed.callBack", x); }
         }
         Intent i = new Intent(canCall(c) ? Intent.ACTION_CALL : Intent.ACTION_DIAL, tel).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { c.startActivity(i); } catch (Exception e) { c.startActivity(new Intent(Intent.ACTION_DIAL, tel).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }

@@ -37,7 +37,7 @@ final class Lists {
             try {
                 JSONObject o = new JSONObject(State.prefs(c).getString("safe", "{}"));
                 for (Iterator<String> it = o.keys(); it.hasNext(); ) { String k = it.next(); safe.put(k.toLowerCase(), o.getString(k)); }
-            } catch (Exception ignored) {}
+            } catch (Exception x) { Problems.note("Lists.get", x); }
             boolean wantFeed = !State.prefs(c).getString("feedWant", "").isEmpty();
             cur = new Lists(State.domains(c), new HashSet<>(State.prefs(c).getStringSet("allow", new HashSet<>())),
                     wantFeed ? loadFeed(c) : Collections.emptySet(), safe);
@@ -52,7 +52,7 @@ final class Lists {
         Set<String> s = new HashSet<>(100_000);
         try (BufferedReader r = new BufferedReader(new FileReader(f))) {
             for (String line; (line = r.readLine()) != null; ) { line = line.trim(); if (!line.isEmpty()) s.add(line); }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Lists.loadFeed", x); }
         feedSet = s; feedLoaded = f.lastModified();
         return s;
     }

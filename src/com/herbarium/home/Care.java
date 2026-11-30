@@ -127,6 +127,6 @@ final class Care {
                 am.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
             int max = am.getStreamMaxVolume(AudioManager.STREAM_RING), want = Math.round(max * .85f);
             if (am.getStreamVolume(AudioManager.STREAM_RING) < want) am.setStreamVolume(AudioManager.STREAM_RING, want, 0);
-        } catch (Exception ignored) {}   // without Do Not Disturb access Android may refuse some of this
+        } catch (Exception x) { Problems.note("Care.keepRinging", x); }   // without Do Not Disturb access Android may refuse some of this
     }
 }

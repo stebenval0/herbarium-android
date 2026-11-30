@@ -54,7 +54,7 @@ final class TvRemote {
     boolean connecting() { return state == BluetoothProfile.STATE_CONNECTING || (registered && saved() != null && !connected()); }
     String saved() { return Theme.prefs(c).getString("tvAddress", null); }
     String tvName() {
-        try { if (tv != null && tv.getName() != null) return tv.getName(); } catch (SecurityException ignored) {}
+        try { if (tv != null && tv.getName() != null) return tv.getName(); } catch (SecurityException x) { Problems.note("TvRemote.tvName", x); }
         return Theme.prefs(c).getString("tvName", "the television");
     }
 
@@ -69,7 +69,7 @@ final class TvRemote {
             a.getProfileProxy(c, new BluetoothProfile.ServiceListener() {
                 @Override public void onServiceConnected(int profile, BluetoothProfile p) {
                     asking = false;
-                    if (!wanted) { try { a.closeProfileProxy(BluetoothProfile.HID_DEVICE, p); } catch (Exception ignored) {} return; }   // the screen closed meanwhile
+                    if (!wanted) { try { a.closeProfileProxy(BluetoothProfile.HID_DEVICE, p); } catch (Exception x) { Problems.note("TvRemote.onServiceConnected", x); } return; }   // the screen closed meanwhile
                     hid = (BluetoothHidDevice) p; register();
                 }
                 @Override public void onServiceDisconnected(int profile) { hid = null; registered = false; tell(); }
@@ -82,10 +82,10 @@ final class TvRemote {
     /** Stop being a remote (the screen closed): the television gets its own keyboard back. */
     void stop() {
         wanted = false;
-        try { if (hid != null && tv != null) hid.disconnect(tv); } catch (Exception ignored) {}
-        try { if (hid != null && registered) hid.unregisterApp(); } catch (Exception ignored) {}
+        try { if (hid != null && tv != null) hid.disconnect(tv); } catch (Exception x) { Problems.note("TvRemote.stop", x); }
+        try { if (hid != null && registered) hid.unregisterApp(); } catch (Exception ignored) { /* it was not registered */ }
         registered = false; state = BluetoothProfile.STATE_DISCONNECTED;
-        try { BluetoothAdapter a = adapter(); if (a != null && hid != null) a.closeProfileProxy(BluetoothProfile.HID_DEVICE, hid); } catch (Exception ignored) {}
+        try { BluetoothAdapter a = adapter(); if (a != null && hid != null) a.closeProfileProxy(BluetoothProfile.HID_DEVICE, hid); } catch (Exception x) { Problems.note("TvRemote.stop", x); }
         hid = null;
     }
 
@@ -104,7 +104,7 @@ final class TvRemote {
                     state = s;
                     if (s == BluetoothProfile.STATE_CONNECTED) {
                         tv = d;
-                        String name = null; try { name = d.getName(); } catch (SecurityException ignored) {}
+                        String name = null; try { name = d.getName(); } catch (SecurityException x) { Problems.note("TvRemote.onConnectionStateChanged", x); }
                         Theme.prefs(c).edit().putString("tvAddress", d.getAddress()).putString("tvName", name == null ? "the television" : name).apply();
                     }
                     tell();
@@ -116,11 +116,11 @@ final class TvRemote {
     private void reconnect() {
         String addr = saved();
         if (hid == null || addr == null || connected()) return;
-        try { BluetoothAdapter a = adapter(); if (a != null) hid.connect(a.getRemoteDevice(addr)); } catch (Exception ignored) {}
+        try { BluetoothAdapter a = adapter(); if (a != null) hid.connect(a.getRemoteDevice(addr)); } catch (Exception x) { Problems.note("TvRemote.reconnect", x); }
     }
 
     /** Forget the television (to pair with a different one). */
-    void forget() { Theme.prefs(c).edit().remove("tvAddress").remove("tvName").apply(); try { if (hid != null && tv != null) hid.disconnect(tv); } catch (Exception ignored) {} tv = null; tell(); }
+    void forget() { Theme.prefs(c).edit().remove("tvAddress").remove("tvName").apply(); try { if (hid != null && tv != null) hid.disconnect(tv); } catch (Exception x) { Problems.note("TvRemote.reconnect", x); } tv = null; tell(); }
 
     /** Press and let go of a key. */
     void press(int key, boolean media) {
@@ -135,7 +135,7 @@ final class TvRemote {
                     h.sendReport(d, 1, new byte[]{0, 0, (byte) key, 0, 0, 0, 0, 0});
                     h.sendReport(d, 1, new byte[8]);
                 }
-            } catch (SecurityException ignored) {}
+            } catch (SecurityException x) { Problems.note("TvRemote.press", x); }
         });
     }
 

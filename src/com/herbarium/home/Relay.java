@@ -34,7 +34,7 @@ final class Relay {
         try {
             JSONObject o = new JSONObject(new String(Base64.decode(code, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP), "UTF-8"));
             if (o.optString("repo").contains("/") && !o.optString("token").isEmpty() && !o.optString("key").isEmpty()) return o;
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Relay.parseInvite", x); }
         return null;
     }
 

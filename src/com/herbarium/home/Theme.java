@@ -56,7 +56,7 @@ final class Theme {
         if (sp != null) return sp;
         Problems.init(c);
         Context dp = store(c);
-        if (!moved) { moved = true; try { dp.moveSharedPreferencesFrom(c.getApplicationContext(), "herbarium"); } catch (Exception ignored) {} }
+        if (!moved) { moved = true; try { dp.moveSharedPreferencesFrom(c.getApplicationContext(), "herbarium"); } catch (Exception x) { Problems.note("Theme.prefs", x); } }
         return cachedPrefs = dp.getSharedPreferences("herbarium", Context.MODE_PRIVATE);
     }
     static java.io.File cache(Context c) { return store(c).getCacheDir(); }

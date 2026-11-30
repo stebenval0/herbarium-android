@@ -38,7 +38,7 @@ final class Texts {
         try {
             android.app.role.RoleManager rm = c.getSystemService(android.app.role.RoleManager.class);
             if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_SMS)) return rm.isRoleHeld(android.app.role.RoleManager.ROLE_SMS);
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.isDefault", x); }
         return c.getPackageName().equals(Telephony.Sms.getDefaultSmsPackage(c));
     }
 
@@ -77,7 +77,7 @@ final class Texts {
                 v.answered = Boolean.TRUE.equals(lastMine.get(v.thread));
                 out.add(v);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.conversations", x); }
         mmsSnippets(c, needWords);                                 // the words of picture messages, in two reads for all of them
         for (Conv v : out) {
             boolean known = false;
@@ -96,7 +96,7 @@ final class Texts {
                 try (Cursor cur = c.getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                         new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME}, null, null, null)) {
                     while (cur != null && cur.moveToNext()) { String k = Calls.norm(cur.getString(0)); if (!k.isEmpty() && cur.getString(1) != null) names.put(k, cur.getString(1)); }
-                } catch (Exception ignored) {}
+                } catch (Exception x) { Problems.note("Texts.conversations", x); }
             }
             org.json.JSONArray a = Calls.list(c, "allowed");
             for (int i = 0; i < a.length(); i++) {
@@ -130,7 +130,7 @@ final class Texts {
         Map<Long, Long> latest = new HashMap<>();                  // thread → newest MMS id
         try (Cursor cur = c.getContentResolver().query(Telephony.Mms.CONTENT_URI, new String[]{"_id", "thread_id"}, null, null, "date DESC, _id DESC")) {
             while (cur != null && cur.moveToNext()) { long th = cur.getLong(1); if (byThread.containsKey(th) && !latest.containsKey(th)) latest.put(th, cur.getLong(0)); }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.mmsSnippets", x); }
         if (latest.isEmpty()) return;
         Map<Long, Long> threadOf = new HashMap<>(); StringBuilder in = new StringBuilder();
         for (Map.Entry<Long, Long> e : latest.entrySet()) { threadOf.put(e.getValue(), e.getKey()); if (in.length() > 0) in.append(','); in.append(e.getValue()); }
@@ -141,7 +141,7 @@ final class Texts {
                 if (ct.startsWith("text/plain") && cur.getString(2) != null) words.computeIfAbsent(mid, k -> new StringBuilder()).append(words.containsKey(mid) && words.get(mid).length() > 0 ? "\n" : "").append(cur.getString(2));
                 else if (ct.startsWith("image/")) pictures.add(mid);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.mmsSnippets", x); }
         for (Map.Entry<Long, Long> e : threadOf.entrySet()) {
             Conv v = byThread.get(e.getValue()); if (v == null) continue;
             StringBuilder w = words.get(e.getKey());
@@ -156,7 +156,7 @@ final class Texts {
                 Msg x = new Msg(); x.id = m.getLong(0); MmsWork.fill(c, x);
                 if (!x.text.isEmpty()) return x.pictures.isEmpty() ? x.text : x.text + " (with a picture)";
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.mmsSnippet", x); }
         return "A picture";
     }
 
@@ -173,7 +173,7 @@ final class Texts {
         Map<String, String> m = new HashMap<>();
         try (Cursor cur = c.getContentResolver().query(Uri.parse("content://mms-sms/canonical-addresses"), new String[]{"_id", "address"}, null, null, null)) {
             while (cur != null && cur.moveToNext()) m.put(cur.getString(0), cur.getString(1));
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.canonical", x); }
         return m;
     }
 
@@ -184,11 +184,11 @@ final class Texts {
         } catch (Exception e) {   // some phones refuse DISTINCT in a projection
             try (Cursor cur = c.getContentResolver().query(Telephony.Sms.CONTENT_URI, new String[]{"thread_id"}, "type = 2", null, null)) {
                 while (cur != null && cur.moveToNext()) s.add(cur.getLong(0));
-            } catch (Exception ignored) {}
+            } catch (Exception x) { Problems.note("Texts.threadsWritten", x); }
         }
         try (Cursor cur = c.getContentResolver().query(Telephony.Mms.CONTENT_URI, new String[]{"thread_id"}, "msg_box = 2", null, null)) {
             while (cur != null && cur.moveToNext()) s.add(cur.getLong(0));
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.threadsWritten", x); }
         return s;
     }
 
@@ -200,7 +200,7 @@ final class Texts {
                 long th = cur.getLong(0); if (when.containsKey(th)) continue;
                 when.put(th, cur.getLong(2)); mine.put(th, cur.getInt(1) != Telephony.Sms.MESSAGE_TYPE_INBOX);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.lastMine", x); }
         try (Cursor cur = c.getContentResolver().query(Telephony.Mms.CONTENT_URI, new String[]{"thread_id", "msg_box", "date"}, null, null, "date DESC")) {
             Set<Long> seen = new HashSet<>();
             while (cur != null && cur.moveToNext()) {
@@ -209,7 +209,7 @@ final class Texts {
                 Long other = when.get(th);
                 if (other == null || at > other) { when.put(th, at); mine.put(th, cur.getInt(1) != Telephony.Mms.MESSAGE_BOX_INBOX); }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.lastMine", x); }
         return mine;
     }
 
@@ -217,10 +217,10 @@ final class Texts {
         Map<Long, Integer> m = new HashMap<>();
         try (Cursor cur = c.getContentResolver().query(Telephony.Sms.CONTENT_URI, new String[]{"thread_id"}, "read = 0 AND type = 1", null, null)) {
             while (cur != null && cur.moveToNext()) m.merge(cur.getLong(0), 1, Integer::sum);
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.unreadCounts", x); }
         try (Cursor cur = c.getContentResolver().query(Telephony.Mms.CONTENT_URI, new String[]{"thread_id"}, "read = 0 AND msg_box = 1", null, null)) {
             while (cur != null && cur.moveToNext()) m.merge(cur.getLong(0), 1, Integer::sum);
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.unreadCounts", x); }
         return m;
     }
 
@@ -232,7 +232,7 @@ final class Texts {
         try (Cursor cur = c.getContentResolver().query(Uri.parse("content://mms-sms/conversations?simple=true"),
                 new String[]{"recipient_ids"}, "_id = ?", new String[]{String.valueOf(thread)}, null)) {
             if (cur != null && cur.moveToFirst()) ids = cur.getString(0);
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.addresses", x); }
         if (ids == null || ids.trim().isEmpty()) return out;
         StringBuilder in = new StringBuilder();
         for (String id : ids.trim().split(" ")) if (id.matches("\\d+")) { if (in.length() > 0) in.append(','); in.append(id); }
@@ -261,7 +261,7 @@ final class Texts {
                 m.uri = Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, String.valueOf(m.id));
                 all.add(m);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.messages", x); }
         try (Cursor cur = c.getContentResolver().query(Telephony.Mms.CONTENT_URI, new String[]{"_id", "date", "msg_box"},
                 "thread_id = ?", new String[]{String.valueOf(thread)}, "date DESC, _id DESC LIMIT " + limit)) {
             while (cur != null && cur.moveToNext()) {
@@ -272,7 +272,7 @@ final class Texts {
                 m.uri = Uri.withAppendedPath(Telephony.Mms.CONTENT_URI, String.valueOf(m.id));
                 all.add(m);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.messages", x); }
         // oldest first; picture messages only keep whole seconds, so ties go by the order they arrived
         boolean hasMms = false; for (Msg m : all) if (m.mms) { hasMms = true; break; }
         if (hasMms) MmsWork.fillAll(c, all, addresses(c, thread).size() > 1);                     // pictures, words and senders for every picture message, in two reads
@@ -296,8 +296,8 @@ final class Texts {
     static void markRead(Context c, long thread) {
         ContentValues v = new ContentValues(); v.put("read", 1); v.put("seen", 1);
         int n = 0;
-        try { n += c.getContentResolver().update(Telephony.Sms.CONTENT_URI, v, "thread_id = ? AND read = 0", new String[]{String.valueOf(thread)}); } catch (Exception ignored) {}
-        try { n += c.getContentResolver().update(Telephony.Mms.CONTENT_URI, v, "thread_id = ? AND read = 0", new String[]{String.valueOf(thread)}); } catch (Exception ignored) {}
+        try { n += c.getContentResolver().update(Telephony.Sms.CONTENT_URI, v, "thread_id = ? AND read = 0", new String[]{String.valueOf(thread)}); } catch (Exception x) { Problems.note("Texts.markRead", x); }
+        try { n += c.getContentResolver().update(Telephony.Mms.CONTENT_URI, v, "thread_id = ? AND read = 0", new String[]{String.valueOf(thread)}); } catch (Exception x) { Problems.note("Texts.markRead", x); }
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm != null) nm.cancel(noticeId(thread));
         // only say so when something changed: a conversation reloads on this, and reloading marks it read again
@@ -327,7 +327,7 @@ final class Texts {
         try { u = c.getContentResolver().insert(Telephony.Sms.Inbox.CONTENT_URI, v); }
         catch (Exception e) {            // a phone without the sub_id column: save without it
             v.remove("sub_id");
-            try { u = c.getContentResolver().insert(Telephony.Sms.Inbox.CONTENT_URI, v); } catch (Exception ignored) {}
+            try { u = c.getContentResolver().insert(Telephony.Sms.Inbox.CONTENT_URI, v); } catch (Exception x) { Problems.note("Texts.received", x); }
         }
         long thread = threadOf(c, u);
         notifyIncoming(c, thread, address, body.toString());
@@ -338,7 +338,7 @@ final class Texts {
         if (u == null) return -1;
         try (Cursor cur = c.getContentResolver().query(u, new String[]{"thread_id"}, null, null, null)) {
             if (cur != null && cur.moveToFirst()) return cur.getLong(0);
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("Texts.threadOf", x); }
         return -1;
     }
 
@@ -399,7 +399,7 @@ final class Texts {
             if (st[1] > 0) failed(c, u);
             else {
                 ContentValues v = new ContentValues(); v.put("type", Telephony.Sms.MESSAGE_TYPE_SENT); v.put("date_sent", System.currentTimeMillis());
-                try { c.getContentResolver().update(u, v, null, null); } catch (Exception ignored) {}
+                try { c.getContentResolver().update(u, v, null, null); } catch (Exception x) { Problems.note("Texts.onReceive", x); }
                 changed(c);
             }
         }
@@ -407,7 +407,7 @@ final class Texts {
 
     private static void failed(Context c, Uri u) {
         ContentValues v = new ContentValues(); v.put("type", Telephony.Sms.MESSAGE_TYPE_FAILED);
-        try { c.getContentResolver().update(u, v, null, null); } catch (Exception ignored) {}
+        try { c.getContentResolver().update(u, v, null, null); } catch (Exception x) { Problems.note("Texts.failed", x); }
         changed(c);
         notifyFailed(c, threadOf(c, u));
     }
@@ -416,7 +416,7 @@ final class Texts {
     static void retry(Context c, Msg m) {
         if (m.mms) { MmsWork.retry(c, m); return; }
         String address = m.from;
-        try { c.getContentResolver().delete(m.uri, null, null); } catch (Exception ignored) {}
+        try { c.getContentResolver().delete(m.uri, null, null); } catch (Exception x) { Problems.note("Texts.retry", x); }
         send(c, address, m.text);
     }
 

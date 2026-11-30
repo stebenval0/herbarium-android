@@ -149,11 +149,11 @@ public class HomeActivity extends Activity {
         if (!themeKey.equals(key(themeNow()))) build();
         hideBars();
         renderCare(); renderPages(); Care.apply(this);
-        try { getContentResolver().registerContentObserver(android.provider.CallLog.Calls.CONTENT_URI, true, callLog); } catch (Exception ignored) {}
+        try { getContentResolver().registerContentObserver(android.provider.CallLog.Calls.CONTENT_URI, true, callLog); } catch (Exception x) { Problems.note("HomeActivity.onResume", x); }
         ui.removeCallbacks(tick); ui.post(tick);
         if (Weather.stale(this)) bg.execute(() -> { if (Weather.refresh(this)) ui.post(() -> { updateWeather(); if (!themeKey.equals(key(themeNow()))) build(); }); });
     }
-    @Override protected void onPause() { ui.removeCallbacks(callCheck); ui.removeCallbacks(tick); try { getContentResolver().unregisterContentObserver(callLog); } catch (Exception ignored) {} super.onPause(); }
+    @Override protected void onPause() { ui.removeCallbacks(callCheck); ui.removeCallbacks(tick); try { getContentResolver().unregisterContentObserver(callLog); } catch (Exception ignored) { /* it was not registered */ } super.onPause(); }
 
     /** Caretaken mode: a missed call or a call back changes Home at once. */
     private final android.database.ContentObserver callLog = new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())) {
@@ -553,7 +553,7 @@ public class HomeActivity extends Activity {
                 Bitmap b = f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
                 if (b == null) {
                     b = Engraving.plate(i, w, th, true);
-                    try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } catch (Exception ignored) {}
+                    try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } catch (Exception x) { Problems.note("HomeActivity.drawPlates", x); }
                 }
                 final Bitmap fb = b; final int fi = i;
                 ui.post(() -> {
@@ -678,7 +678,7 @@ public class HomeActivity extends Activity {
                 out.add(v);
                 if (out.size() >= 8) break;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception x) { Problems.note("HomeActivity.waitingTexts", x); }
         return out;
     }
 
