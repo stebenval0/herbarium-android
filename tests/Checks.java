@@ -130,8 +130,8 @@ public class Checks {
         // ---- the problem record: trims at the cap, never throws, keeps numbers out
         try {
             java.io.File dir = java.nio.file.Files.createTempDirectory("problems").toFile(), f = new java.io.File(dir, "p.txt");
-            String l = Problems.line(0, "9.9", "Test.where", new RuntimeException("call from +1 (225) 555-0100 failed"));
-            check("a problem line keeps phone numbers out", !l.contains("555") && l.contains("Test.where") && l.contains("RuntimeException"));
+            String l = Problems.line(0, "9.9", "Test.where", new RuntimeException("text from Sam: see you at 5, call +1 (225) 555-0100"));
+            check("a problem line keeps what failed out (numbers, names, words)", !l.contains("555") && !l.contains("Sam") && l.contains("Test.where") && l.contains("RuntimeException"));
             for (int i = 0; i < 4000; i++) Problems.append(f, l, 20_000);
             check("the record stays under its cap", f.length() <= 20_000 + l.length());
             check("...and starts on a whole line", new String(java.nio.file.Files.readAllBytes(f.toPath())).startsWith("1970") || new String(java.nio.file.Files.readAllBytes(f.toPath())).matches("(?s)^\\d{4}-.*"));

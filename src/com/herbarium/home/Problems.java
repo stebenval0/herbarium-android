@@ -11,9 +11,9 @@ import java.util.concurrent.Executors;
 
 /**
  * A small record of things that went wrong, kept on the phone so a helper can share it from Settings.
- * One line per problem: time, version, where, the exception's class and message, and three stack frames.
- * It never records message text, numbers, names or notification content: only exception messages, which are
- * cut short and stripped of digits runs that could be phone numbers. It never throws, and writes off the main thread.
+ * One line per problem: time, version, where, the exception's class, and three stack frames.
+ * It never records message text, numbers, names or notification content: not even the exception's own message,
+ * which can quote what failed. It never throws, and writes off the main thread.
  */
 final class Problems {
     private Problems() {}
@@ -50,13 +50,7 @@ final class Problems {
         b.append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(new java.util.Date(when)));
         b.append(' ').append(version).append(' ').append(where == null ? "?" : where).append(": ");
         if (t == null) return b.append("(nothing thrown)\n").toString();
-        b.append(t.getClass().getSimpleName());
-        String m = t.getMessage();
-        if (m != null) {
-            m = m.replaceAll("\\+?\\d[\\d ().-]{5,}\\d", "#").replace('\n', ' ');    // anything that could be a phone number
-            if (m.length() > 120) m = m.substring(0, 120) + "…";
-            b.append(": ").append(m);
-        }
+        b.append(t.getClass().getSimpleName());       // never the message: it can quote the text or number that failed
         StackTraceElement[] st = t.getStackTrace();
         for (int i = 0; st != null && i < Math.min(3, st.length); i++)
             b.append(i == 0 ? " at " : " < ").append(st[i].getClassName().replace("com.herbarium.home.", "")).append('.').append(st[i].getMethodName()).append(':').append(st[i].getLineNumber());
