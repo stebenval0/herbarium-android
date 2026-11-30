@@ -114,6 +114,12 @@ public class Pair extends BroadcastReceiver {
             Care.setCallsOnly(c, on); if (on) Care.set(c, false); Care.apply(c);
             setResultData("callsOnly=" + Care.callsOnly(c) + " caretaken=" + Care.on(c) + " pin=" + Care.hasPin(c)); return;
         }
+        if (i.getBooleanExtra("problems", false)) {     // testing over adb: the newest 3 KB of the problem record (it holds no texts, numbers or names)
+            java.io.File f = Problems.file(); String out = "";
+            try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(f, "r")) { long from = Math.max(0, r.length() - 3000); r.seek(from); byte[] b = new byte[(int) (r.length() - from)]; r.readFully(b); out = new String(b, "UTF-8"); }
+            catch (Exception x) { out = "no record"; }
+            setResultData(out); return;
+        }
         if (i.hasExtra("caretaken")) { Care.set(c, i.getBooleanExtra("caretaken", false)); setResultData("caretaken"); return; }
         if (i.hasExtra("scale")) { Theme.prefs(c).edit().putFloat("scale", Math.max(1f, Math.min(3f, i.getFloatExtra("scale", 1f)))).apply(); setResultData("scale"); return; }
         String token = i.getStringExtra("token");
