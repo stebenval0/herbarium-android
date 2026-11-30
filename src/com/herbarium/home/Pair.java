@@ -115,6 +115,12 @@ public class Pair extends BroadcastReceiver {
             setResultData("callsOnly=" + Care.callsOnly(c) + " caretaken=" + Care.on(c) + " pin=" + Care.hasPin(c)); return;
         }
         if (i.hasExtra("caretaken")) { Care.set(c, i.getBooleanExtra("caretaken", false)); setResultData("caretaken"); return; }
+        if (i.hasExtra("look")) { Theme.prefs(c).edit().putString("look", i.getStringExtra("look")).apply(); setResultData("look=" + i.getStringExtra("look")); return; }   // testing: "day", "night" or "auto"
+        if (i.hasExtra("open")) {           // testing (tests/screens.sh): open a screen that isn't exported, by name
+            Class<?> k = "settings".equals(i.getStringExtra("open")) ? AccessActivity.class : null;
+            if (k == null) { setResultData("open: unknown screen"); return; }
+            c.startActivity(new android.content.Intent(c, k).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); setResultData("open"); return;
+        }
         if (i.hasExtra("scale")) { Theme.prefs(c).edit().putFloat("scale", Math.max(1f, Math.min(3f, i.getFloatExtra("scale", 1f)))).apply(); setResultData("scale"); return; }
         String token = i.getStringExtra("token");
         if (token == null || token.isEmpty()) { setResultData("missing token"); return; }
