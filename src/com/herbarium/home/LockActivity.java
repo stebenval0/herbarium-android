@@ -92,7 +92,9 @@ public class LockActivity extends Activity {
                 open.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, t.btn(19)); sos.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, t.btn(19));
                 LinearLayout row = Ui.row(this);
                 LinearLayout.LayoutParams a = Ui.weight(); a.rightMargin = t.dp(8);
-                row.addView(open, a); row.addView(sos, Ui.weight());
+                // "Emergency" is the longer word: it gets the wider half, so the shared label size stays big
+                a.weight = 1f; LinearLayout.LayoutParams sp = Ui.weight(); sp.weight = 1.5f;
+                row.addView(open, a); row.addView(sos, sp);
                 Ui.wholeWords(open, 12); Ui.sameSize(open, sos);      // Open and Emergency the same size, never one at half the other
                 bar.addView(row, Ui.wide());
             } else {
