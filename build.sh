@@ -30,3 +30,5 @@ if [[ ! -f $KS ]]; then
 fi
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:herbarium-local --ks-key-alias herbarium --out Herbarium.apk build/aligned.apk
 echo "built $(pwd)/Herbarium.apk ($(du -h Herbarium.apk | cut -f1))"
+# ./build.sh --screens <adb serial>: also photograph every screen and check it (needs a device; see tests/screens/run.sh)
+if [[ ${1:-} == --screens ]]; then tests/screens/run.sh "${2:?which device? ./build.sh --screens <adb serial>}"; fi

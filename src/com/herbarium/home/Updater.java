@@ -70,26 +70,32 @@ final class Updater {
         }).start();
     }
 
-    /** Download, check the fingerprint, and hand it to Android's installer. Returns "" or what went wrong. */
+    /**
+     * Download to a file in the cache in 64 KB pieces, check the fingerprint as it arrives, then stream the file into
+     * Android's installer. The APK is never held in memory, so a big update can't run a budget phone out of heap.
+     * Returns "" or what went wrong.
+     */
     static String install(Context c, JSONObject rel) {
+        File apk = new File(c.getCacheDir(), "update.apk");
         try {
-            byte[] apk = fetch(rel.getString("apk"));
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            StringBuilder hex = new StringBuilder(); for (byte b : md.digest(apk)) hex.append(String.format("%02x", b));
-            if (!hex.toString().equalsIgnoreCase(rel.optString("sha256"))) return "the download didn't match its fingerprint";
+            String sha = download(rel.getString("apk"), apk);
+            if (!sha.equalsIgnoreCase(rel.optString("sha256"))) return "the download didn't match its fingerprint";
             openWindow(c);
             PackageInstaller pi = c.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             sp.setAppPackageName(c.getPackageName());
             int id = pi.createSession(sp);
-            try (PackageInstaller.Session s = pi.openSession(id)) {
-                try (OutputStream o = s.openWrite("herbarium.apk", 0, apk.length)) { o.write(apk); s.fsync(o); }
+            try (PackageInstaller.Session s = pi.openSession(id); InputStream in = new FileInputStream(apk)) {
+                try (OutputStream o = s.openWrite("herbarium.apk", 0, apk.length())) {
+                    byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) o.write(buf, 0, n); s.fsync(o);
+                }
                 Intent done = new Intent(c, UpdateResult.class);
                 PendingIntent p = PendingIntent.getBroadcast(c, id, done, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
                 s.commit(p.getIntentSender());
             }
             return "";
         } catch (Exception e) { return String.valueOf(e.getMessage()); }
+        finally { apk.delete(); }
     }
 
     /**
@@ -119,18 +125,66 @@ final class Updater {
         } catch (Exception e) { return String.valueOf(e.getMessage()); }
     }
 
-    private static byte[] fetch(String url) throws Exception {
-        for (int hops = 0; hops < 5; hops++) {
+    static final int MAX_HOPS = 5;
+    static final long MAX_APK = 200L * 1024 * 1024;     // past this the download stops; a real release is far smaller
+    static final int MAX_JSON = 64 * 1024;
+
+    /**
+     * Where to go after one answer from the server: the next https address, or an exception saying why not.
+     * Only https is followed, a redirect must name where it goes, and after MAX_HOPS redirects we give up.
+     * Pure so tests/Checks.java can exercise it.
+     */
+    static String nextHop(String from, String location, int hops) throws Exception {
+        if (location == null || location.isEmpty()) throw new Exception("the download link redirected nowhere");
+        if (hops >= MAX_HOPS) throw new Exception("too many redirects");
+        String to = new URL(new URL(from), location).toString();      // a relative Location is resolved against the page it came from
+        if (!to.startsWith("https://")) throw new Exception("the download link left https; refused");
+        return to;
+    }
+
+    /** Open an https address, following at most MAX_HOPS https redirects. The caller reads and disconnects. */
+    private static HttpURLConnection open(String url) throws Exception {
+        if (url == null || !url.startsWith("https://")) throw new Exception("the download link isn't https; refused");
+        for (int hops = 0; ; hops++) {
             HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
             h.setInstanceFollowRedirects(false); h.setConnectTimeout(10000); h.setReadTimeout(60000); h.setRequestProperty("User-Agent", "Herbarium/2");
             int code = h.getResponseCode();
-            if (code >= 300 && code < 400) { url = h.getHeaderField("Location"); h.disconnect(); continue; }   // GitHub sends release files via a redirect
-            if (code != 200) throw new Exception("the download link said " + code);
-            ByteArrayOutputStream b = new ByteArrayOutputStream();
-            try (InputStream in = h.getInputStream()) { byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) b.write(buf, 0, n); }
-            return b.toByteArray();
+            if (code >= 300 && code < 400) {     // GitHub sends release files via a redirect
+                String loc = h.getHeaderField("Location"); h.disconnect();
+                url = nextHop(url, loc, hops); continue;
+            }
+            if (code != 200) { h.disconnect(); throw new Exception("the download link said " + code); }
+            return h;
         }
-        throw new Exception("too many redirects");
+    }
+
+    /** Small things (latest.json): read into memory, with a ceiling. */
+    private static byte[] fetch(String url) throws Exception {
+        HttpURLConnection h = open(url);
+        try (InputStream in = h.getInputStream()) {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192]; int n;
+            while ((n = in.read(buf)) > 0) { b.write(buf, 0, n); if (b.size() > MAX_JSON) throw new Exception("the update notice is too big"); }
+            return b.toByteArray();
+        } finally { h.disconnect(); }
+    }
+
+    /** The APK: straight to a file, hashing on the way. Returns the SHA-256 in hex. Deletes the file on failure. */
+    private static String download(String url, File to) throws Exception {
+        HttpURLConnection h = open(url);
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        long total = 0;
+        try (InputStream in = h.getInputStream(); OutputStream o = new FileOutputStream(to)) {
+            byte[] buf = new byte[65536]; int n;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > MAX_APK) throw new Exception("the download is bigger than any Herbarium; stopped");
+                md.update(buf, 0, n); o.write(buf, 0, n);
+            }
+        } catch (Exception e) { to.delete(); throw e; }
+        finally { h.disconnect(); }
+        StringBuilder hex = new StringBuilder(); for (byte b : md.digest()) hex.append(String.format("%02x", b));
+        return hex.toString();
     }
 
     /** Android tells us how the install went; if it needs the person's OK, show its screen. */
