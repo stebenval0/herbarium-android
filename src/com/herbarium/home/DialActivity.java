@@ -66,6 +66,9 @@ public class DialActivity extends Activity {
         call.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.btn(24));
         call.setMinHeight(Math.round(t.dp(92) * (1 + (t.scale - 1) * .35f)));
         col.addView(call, Ui.wide(t.sdp(16)));
+        // Call is drawn as an outline until there is a number to call, filled once there is (a tap anyway still explains)
+        callButton = call; callFilled = call.getBackground(); callFilledColor = call.getCurrentTextColor();
+        TextView outline = Ui.button(this, t, "Call", v -> {}); callOutline = outline.getBackground(); callOutlineColor = outline.getCurrentTextColor();
         TextView del = Ui.button(this, t, "Delete", v -> { if (number.length() > 0) number.setLength(number.length() - 1); show(); });
         Steady.repeatable(del);
         TextView back = Ui.button(this, t, "‹ Back", v -> finish());
@@ -87,7 +90,14 @@ public class DialActivity extends Activity {
         shown.setTextColor(n.isEmpty() ? t.sepia : t.ink);
         shown.setContentDescription(n.isEmpty() ? "No number yet" : "Number: " + n.replaceAll("(.)", "$1 "));
         msg.setText(""); msg.setVisibility(android.view.View.GONE);
+        if (callButton != null) {
+            boolean ready = !n.isEmpty();
+            callButton.setBackground(ready ? callFilled : callOutline);
+            callButton.setTextColor(ready ? callFilledColor : callOutlineColor);
+            callButton.setContentDescription(ready ? "Call " + n.replaceAll("(.)", "$1 ") : "Call: type a number first");
+        }
     }
+    private TextView callButton; private android.graphics.drawable.Drawable callFilled, callOutline; private int callFilledColor, callOutlineColor;
 
     /** Opened over the lock screen for an emergency and left without calling: Herbarium's lock face comes back, never Android's. */
     @Override public void finish() {

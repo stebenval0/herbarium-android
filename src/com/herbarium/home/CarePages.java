@@ -158,6 +158,7 @@ final class CarePages {
             b.setCompoundDrawablePadding(t.dp(6));
             Ui.wholeWords(b, 14);
         }
+        Ui.sameSize(four);       // one label size across the block: the smallest any of them needs
         box.addView(Ui.sideBySide(a, t, phone, msgs), Ui.wide(t.dp(8)));
         box.addView(Ui.sideBySide(a, t, all, sos), Ui.wide(t.dp(8)));
     }
@@ -277,6 +278,7 @@ final class CarePages {
         r.addView(main, m); r.addView(other, Ui.weight());
         if (other instanceof TextView) Ui.wholeWords((TextView) other, 12);
         if (main instanceof TextView) Ui.wholeWords((TextView) main, 12);
+        if (main instanceof TextView && other instanceof TextView) Ui.sameSize((TextView) main, (TextView) other);   // the two buttons of a letter match
         return r;
     }
 

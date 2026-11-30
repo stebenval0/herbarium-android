@@ -154,7 +154,7 @@ final class Shade {
                     col.addView(card(t, g), Ui.wide(t.sdp(8)));
                 }
             }
-            if (shown > 0) col.addView(Ui.button(s, t, "Clear them all", v -> { Notes.clearAll(s); rebuild(); }), Ui.wide(t.sdp(14)));
+            if (shown > 0) col.addView(Ui.confirming(s, t, "Clear them all", "Yes, clear them", () -> { Notes.clearAll(s); rebuild(); }), Ui.wide(t.sdp(14)));
         }
         col.addView(Ui.primary(s, t, "Close", v -> hide()), Ui.wide(t.sdp(18)));
 
