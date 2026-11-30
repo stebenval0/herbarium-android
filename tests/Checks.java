@@ -127,6 +127,12 @@ public class Checks {
         check("a flick leaves at the finger's speed (when it can stop in time)", Math.abs(Motion.plan(720, 2f, 720).speed - 2f) < 0.01f);
         check("a slow release uses the calm ease", Motion.plan(720, 0.1f, 720).speed == 0);
 
+        // ---- the page after a call
+        same("a short call", CallActivity.talked(12_000), "Talked for 12 seconds");
+        same("a minute", CallActivity.talked(75_000), "Talked for 1 minute");
+        same("minutes, rounded", CallActivity.talked(4 * 60_000 + 40_000), "Talked for 5 minutes");
+        same("hardly at all", CallActivity.talked(500), "Talked for a moment");
+
         System.out.println("checks: " + passed + " passed" + (failed > 0 ? ", " + failed + " FAILED" : ""));
         if (failed > 0) System.exit(1);
     }

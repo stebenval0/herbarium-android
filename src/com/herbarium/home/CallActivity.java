@@ -86,7 +86,10 @@ public class CallActivity extends Activity {
     }
     @Override protected void onDestroy() { InCall.screenAlive = false; super.onDestroy(); }
     @Override protected void onPause() { InCall.screenShown = false; h.removeCallbacks(tick); if (InCall.onChange != null) InCall.onChange = null; earOff(); super.onPause(); }
-    @Override public void onBackPressed() { /* the call screen stays until the call ends; Home is still a press away */ moveTaskToBack(true); }
+    @Override public void onBackPressed() {
+        if (afterShown) { afterName = null; LockActivity.show(this); finish(); overridePendingTransition(0, 0); return; }   // Back on the page after a call: done with it
+        /* the call screen stays until the call ends; Home is still a press away */ moveTaskToBack(true);
+    }
 
     private void earOn() { if (ear != null && !ear.isHeld()) ear.acquire(3 * 60 * 60_000L); }
     private void earOff() { if (ear != null && ear.isHeld()) ear.release(); }
@@ -95,11 +98,15 @@ public class CallActivity extends Activity {
         Call call = InCall.current();
         if (call == null) {
             earOff();
+            // a call that was talked on gets a page that stays until the person is done with it (Steph, 2026-11-30:
+            // "I want a screen to stay up until I tell it to go away"); one that never connected just goes, as before
+            if (afterName != null && (afterTalked > 0 || afterOutgoing)) { showAfter(); return; }
             // the call is over: if the phone is still locked, Herbarium's lock screen comes back, not Android's
             LockActivity.show(this);
             finish(); overridePendingTransition(0, 0);
             return;
         }
+        afterShown = false;
         int st = InCall.state(call);
         boolean spk = InCall.speaker(), mute = InCall.muted();
         // the screen only needs rebuilding when something changes (the timer updates in place)
@@ -108,6 +115,12 @@ public class CallActivity extends Activity {
         col.removeAllViews();
         String name = who(this, call);
         boolean incoming = st == Call.STATE_RINGING;
+        // remembered for the page after the call
+        afterName = name;
+        try { android.net.Uri hd = call.getDetails().getHandle(); afterNumber = hd == null ? "" : hd.getSchemeSpecificPart(); } catch (Exception x) { afterNumber = ""; }
+        afterOutgoing = call.getDetails().getCallDirection() == Call.Details.DIRECTION_OUTGOING;
+        long connected = call.getDetails().getConnectTimeMillis();
+        afterTalked = connected > 0 ? System.currentTimeMillis() - connected : 0;
         if (st == Call.STATE_ACTIVE) earOn(); else earOff();   // even on the speaker: a cheek must never press Hang up
 
         TextView status = Ui.centered(Ui.text(this, t, statusLine(call, st), 20, t.sepia, Theme.regular));
@@ -203,12 +216,47 @@ public class CallActivity extends Activity {
         if (start <= 0) return "";
         long s = Math.max(0, (System.currentTimeMillis() - start) / 1000);
         long m = s / 60;
-        return m == 0 ? s + " seconds" : m == 1 ? "1 minute" : m + " minutes";
+        return m == 0 ? (s == 1 ? "1 second" : s + " seconds") : m == 1 ? "1 minute" : m + " minutes";
+    }
+
+    // ------------------------------------------------------------------ after the call
+    private String afterName, afterNumber = ""; private boolean afterOutgoing, afterShown; private long afterTalked;
+
+    /** "Talked for 4 minutes", in words. Pure, for tests/Checks.java. */
+    static String talked(long ms) {
+        long s = Math.max(0, ms / 1000), m = Math.round(s / 60.0);
+        if (s < 60) return s <= 1 ? "Talked for a moment" : "Talked for " + s + " seconds";   // (never "1 seconds")
+        return m == 1 ? "Talked for 1 minute" : "Talked for " + m + " minutes";
+    }
+
+    /** The page after a call: who it was, how long, Call again and Home. It stays until one of them is pressed. */
+    private void showAfter() {
+        if (afterShown) return;
+        afterShown = true; lastState = -1;
+        col.removeAllViews();
+        col.addView(Ui.centered(Ui.text(this, t, "Call ended", 20, t.sage, Theme.regular)));
+        TextView big = Ui.wholeWords(Ui.centered(Ui.text(this, t, afterName, 44, t.ink, Theme.semi)), 20);
+        big.setMaxLines(3);
+        col.addView(big, Ui.wide(t.sdp(8)));
+        col.addView(Ui.centered(Ui.text(this, t, afterTalked > 0 ? talked(afterTalked) : "No answer", 20, t.sepia, Theme.regular)), Ui.wide(t.sdp(8)));
+        col.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
+        if (!afterNumber.isEmpty()) {
+            TextView again = Ui.primary(this, t, "Call again", v -> { String n = afterNumber; afterName = null; Missed.callBack(this, n); });
+            again.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.btn(24));
+            again.setMinHeight(Math.round(t.dp(96) * grow()));
+            again.setContentDescription("Call " + afterName + " again");
+            col.addView(again, Ui.wide());
+        }
+        TextView home = Ui.button(this, t, "Home", v -> { afterName = null; LockActivity.show(this); finish(); overridePendingTransition(0, 0); });
+        home.setMinHeight(Math.round(t.dp(80) * grow()));
+        col.addView(home, Ui.wide(t.sdp(16)));
     }
 
     private void updateTimer(Call call) {
         View v = col.findViewWithTag("status");
         if (v instanceof TextView && InCall.state(call) == Call.STATE_ACTIVE) ((TextView) v).setText(elapsed(call));
+        long start = call.getDetails().getConnectTimeMillis();
+        if (start > 0) afterTalked = System.currentTimeMillis() - start;
     }
 
     /** Big number keys for "press 1 for…", with what's been pressed above them. */
