@@ -32,6 +32,16 @@ final class HomePages {
     // ------------------------------------------------------------------ calls
     static final class Recent { String name, number; long at; int type; }
 
+    /**
+     * True when a page already shows exactly this (same data, same look, same day); otherwise remembers it for next time.
+     * Rebuilding a page that hasn't changed made it flash and jump back to the top whenever Home came back to the front.
+     */
+    static boolean unchanged(LinearLayout col, String sig) {
+        if (sig.equals(col.getTag())) return true;
+        col.setTag(sig); return false;
+    }
+    private static String today() { java.util.Calendar c = java.util.Calendar.getInstance(); return c.get(java.util.Calendar.YEAR) + "-" + c.get(java.util.Calendar.DAY_OF_YEAR); }
+
     static void fillCalls(Activity a, Theme t, LinearLayout col, ExecutorService bg, Handler ui) {
         bg.execute(() -> {
             List<Missed.Call> waiting = Missed.waiting(a);
@@ -39,7 +49,12 @@ final class HomePages {
             List<Recent> recent = Care.on(a) ? new ArrayList<>() : recent(a, 8);
             for (Missed.Call m : waiting) recent.removeIf(r -> Calls.norm(r.number).equals(Calls.norm(m.number)));   // shown once, under "Call back"
             List<CarePages.Person> everyone = CarePages.people(a, false);
+            StringBuilder sig = new StringBuilder("calls|").append(t.scale).append(t.night).append(Care.on(a)).append(today());
+            for (Missed.Call m : waiting) sig.append('|').append(m.number).append(m.at).append(m.times).append(m.name);
+            for (Recent r : recent) sig.append('|').append(r.number).append(r.at).append(r.type).append(r.name);
+            for (CarePages.Person p : everyone) sig.append('|').append(p.name).append(p.number);
             ui.post(() -> {
+                if (unchanged(col, sig.toString())) return;      // nothing new: leave the page exactly as it is (no redraw, same scroll)
                 col.removeAllViews();
                 col.addView(Ui.centered(Ui.caps(a, t, "Calls", 28, t.ink)));
                 col.addView(Ui.centered(Ui.text(a, t, "✦ ✦ ✦", 14, t.gold, Theme.regular)), Ui.wide(t.sdp(6)));
@@ -109,7 +124,10 @@ final class HomePages {
         bg.execute(() -> {
             boolean ours = Texts.isDefault(a);
             List<Texts.Conv> all = ours ? Texts.conversations(a) : new ArrayList<>();
+            StringBuilder sig = new StringBuilder("texts|").append(ours).append(t.scale).append(t.night).append(Care.on(a)).append(today());
+            for (Texts.Conv c : all) sig.append('|').append(c.thread).append(c.date).append(c.unread).append(c.pile).append(c.answered).append(c.name).append(c.snippet);
             ui.post(() -> {
+                if (unchanged(col, sig.toString())) return;
                 col.removeAllViews();
                 boolean care = Care.on(a);
                 col.addView(Ui.centered(Ui.caps(a, t, "Messages", 28, t.ink)));

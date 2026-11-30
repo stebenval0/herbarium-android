@@ -253,7 +253,7 @@ final class Recents {
                 List<android.view.accessibility.AccessibilityNodeInfo> b = r.findAccessibilityNodeInfosByViewId(switcherPkg + ":id/" + id);
                 if (b != null) for (android.view.accessibility.AccessibilityNodeInfo x : b) if (!cleared && x.isVisibleToUser()) cleared = x.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
             }
-            main.post(() -> { hide(); s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); });
+            main.post(() -> { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); main.removeCallbacks(hideLater); main.postDelayed(hideLater, 450); });   // Home first, then lift the page
         });
     }
 
@@ -267,6 +267,9 @@ final class Recents {
         String last;
         synchronized (seen) { last = seen.isEmpty() ? null : seen.getFirst(); }
         if (action == AccessibilityService.GLOBAL_ACTION_BACK && !fromHome && last != null && labels.containsKey(last) && State.appAllowed(s, last)) { open(last, labels.get(last)); return; }
-        hide(); s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
+        // Home first, then lift the page once Android has put Home in front: lifting it first showed Android's own
+        // app switcher for a moment on the way out
+        s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
+        main.removeCallbacks(hideLater); main.postDelayed(hideLater, 450);
     }
 }
