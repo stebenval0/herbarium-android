@@ -71,6 +71,9 @@ public class HomeActivity extends Activity {
     private android.speech.tts.TextToSpeech tts;
     // the pages, left to right: [Nuntius] · Calls · Home · Messages · Weather (no Nuntius in Caretaken mode)
     private int NUNTIUS = -1, CALLS = 0, HOME = 1, MESSAGES = 2, WEATHER = 3;
+    /** Pages by name, so a rebuild that adds or drops Nuntius still lands on the same page. */
+    private String pageName(int i) { return i == NUNTIUS ? "nuntius" : i == CALLS ? "calls" : i == MESSAGES ? "messages" : i == WEATHER ? "weather" : "home"; }
+    private int pageIndex(String n) { switch (n) { case "nuntius": return NUNTIUS; case "calls": return CALLS; case "messages": return MESSAGES; case "weather": return WEATHER; default: return HOME; } }
     private LinearLayout callsPage, messagesPage;
     private TextView[] tabs = new TextView[0];
     private LinearLayout weatherPage;
@@ -135,15 +138,10 @@ public class HomeActivity extends Activity {
         ui.postDelayed(this, 1500);
     } };
 
-    private long stoppedAt;
-    @Override protected void onStop() { stoppedAt = android.os.SystemClock.elapsedRealtime(); super.onStop(); }
     @Override protected void onResume() {
         super.onResume();
-        // back after more than a minute away (the phone was locked, say): Home, at the top
-        if (stoppedAt > 0 && android.os.SystemClock.elapsedRealtime() - stoppedAt > 60_000 && deck != null && sheet.getVisibility() != View.VISIBLE) {
-            deck.go(HOME, false); if (homeScroll != null) homeScroll.scrollTo(0, 0);
-        }
-        stoppedAt = 0;
+        // Herbarium stays where it was left, however long the phone was away: a page goes away only when the person
+        // moves (Steph, 2026-11-30: "I want a screen to stay up until I tell it to go away"). Pressing Home still goes Home.
         ui.removeCallbacks(callCheck); ui.post(callCheck);
         if (SetupActivity.needed(this)) startActivity(new Intent(this, SetupActivity.class));   // [onboarding] an unfinished setup comes back to the front
         if (!themeKey.equals(key(themeNow()))) build();
@@ -184,6 +182,8 @@ public class HomeActivity extends Activity {
 
     // ------------------------------------------------------------------ building the screen
     private void build() {
+        // a rebuild (sunset, sunrise, a new text size) keeps the page the person is on instead of jumping to Home
+        int keepPage = deck != null ? deck.page : -1; String keepName = keepPage >= 0 ? pageName(keepPage) : null;
         t = themeNow(); themeKey = key(t); careDrawn = summaryDrawn = false;
         careBox = null; peoplePage = null; seek = null; grid = null; results = null;   // Caretaken Home has no search or plates
         int W = getResources().getDisplayMetrics().widthPixels, H = getResources().getDisplayMetrics().heightPixels;
@@ -229,7 +229,8 @@ public class HomeActivity extends Activity {
         weatherPage.setPadding(t.dp(24), t.dp(56), t.dp(24), t.dp(110));
         wx.addView(weatherPage, Ui.wide());
         deck.addPage(wx); WEATHER = at++;
-        deck.page = HOME; deck.go(HOME, false);
+        int back = keepName != null ? pageIndex(keepName) : -1;
+        deck.page = back >= 0 ? back : HOME; deck.go(deck.page, false);
         root.addView(deck, Ui.fill());
 
         root.addView(buildStrip(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, t.dp(40), Gravity.TOP));
@@ -806,7 +807,7 @@ public class HomeActivity extends Activity {
                 boolean any = !s.first.isEmpty() || !s.quieter.isEmpty();
                 if (lettersHeadline != null) lettersHeadline.setText(any ? s.styled(t) : "All read.");
                 renderSummary();
-                if (!any) ui.postDelayed(HomeActivity.this::closeSheet, 700);
+                // with nothing left the sheet says "All read." and stays until Back (it used to close by itself)
             }
         });
         a.start();
