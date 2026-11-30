@@ -7,7 +7,7 @@ import android.content.Intent;
 /**
  * Pairing with the computer, sent over adb only (this receiver requires the DUMP permission, which the adb
  * shell has and ordinary apps don't):
- *   am broadcast -n com.herbarium.clausus/.Pair --es host 192.168.1.170 --ei port 7461 --es token XXXX
+ *   am broadcast -n com.herbarium.home/.Pair --es host 192.168.1.170 --ei port 7461 --es token XXXX
  * The computer can't be changed while a block is running.
  */
 public class Pair extends BroadcastReceiver {
