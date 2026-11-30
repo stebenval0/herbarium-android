@@ -154,6 +154,11 @@ public class Checks {
         check("an empty Location is refused", hop(gh, "", 0).startsWith("refused"));
         check("the fifth redirect is still followed", !hop(gh, "https://a.example/x", 4).startsWith("refused"));
         check("a sixth redirect is refused", hop(gh, "https://a.example/x", 5).startsWith("refused"));
+        // ---- the page after a call
+        same("a short call", CallActivity.talked(12_000), "Talked for 12 seconds");
+        same("a minute", CallActivity.talked(75_000), "Talked for 1 minute");
+        same("minutes, rounded", CallActivity.talked(4 * 60_000 + 40_000), "Talked for 5 minutes");
+        same("hardly at all", CallActivity.talked(500), "Talked for a moment");
 
         System.out.println("checks: " + passed + " passed" + (failed > 0 ? ", " + failed + " FAILED" : ""));
         if (failed > 0) System.exit(1);
