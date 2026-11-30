@@ -187,7 +187,9 @@ public class LockActivity extends Activity {
         time.setText(hr + ":" + String.format(Locale.US, "%02d", d.get(Calendar.MINUTE)));
         String[] days = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
         String[] months = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
-        date.setText(days[d.get(Calendar.DAY_OF_WEEK) - 1] + ", the " + HomeActivity.ord(d.get(Calendar.DAY_OF_MONTH)) + " of " + months[d.get(Calendar.MONTH)]);
+        // at big sizes the short form, as Home uses, so the date isn't pushed under Open ("Sunday 29 November")
+        date.setText(th.large() ? days[d.get(Calendar.DAY_OF_WEEK) - 1] + " " + d.get(Calendar.DAY_OF_MONTH) + " " + months[d.get(Calendar.MONTH)]
+                : days[d.get(Calendar.DAY_OF_WEEK) - 1] + ", the " + HomeActivity.ord(d.get(Calendar.DAY_OF_MONTH)) + " of " + months[d.get(Calendar.MONTH)]);
         if (Notes.enabled(this)) new Thread(() -> {       // reads the call log: off the main thread
             Summary sm = Summary.of(this);
             h.post(() -> { headline.setText(sm.styled(th)); headline.setGravity(sm.first.isEmpty() && sm.quieter.isEmpty() ? android.view.Gravity.CENTER_HORIZONTAL : android.view.Gravity.START); });
