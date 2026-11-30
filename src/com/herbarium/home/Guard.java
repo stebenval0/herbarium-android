@@ -52,6 +52,19 @@ public class Guard extends AccessibilityService {
     /** Only once Herbarium is the home screen (like the shade), and not yet in Caretaken mode. */
     private boolean recentsWanted() { return !Care.on(this) && Notes.isHome(this); }
     private final Runnable settle = () -> this.switcherCheck.run();
+    private int polls;
+    private final Runnable pollSwitcher = new Runnable() { public void run() {
+        if (recents == null || !recentsWanted() || recents.showing()) return;
+        String sw = switcherPkg;
+        looking.execute(() -> {
+            String top = topApp();
+            main.post(() -> {
+                if (sw != null && sw.equals(top)) { if (recentsWanted()) recents.show(); return; }   // the switcher is up: cover it
+                if (getPackageName().equals(top)) return;                                          // went Home: nothing to cover
+                if (++polls < 16) main.postDelayed(this, 150);                                     // still on the way (finger down)
+            });
+        });
+    } };
     private static final java.util.concurrent.ExecutorService looking = java.util.concurrent.Executors.newSingleThreadExecutor();
     /** Reading another window's contents is a call into that window's app, and when the window is Herbarium's own
      *  that call needs this main thread: so the looking happens on a worker thread, never here (it froze Herbarium). */
@@ -59,7 +72,8 @@ public class Guard extends AccessibilityService {
         if (recents == null) return;
         String sw = switcherPkg; boolean wanted = recentsWanted();
         looking.execute(() -> {
-            boolean on = sw != null && wanted && sw.equals(topApp());
+            String top = topApp();
+            boolean on = sw != null && wanted && sw.equals(top);
             main.post(() -> {
                 if (on) recents.show();
                 // a look taken while the switcher was still opening can see the app underneath: don't hide in that moment
@@ -127,12 +141,21 @@ public class Guard extends AccessibilityService {
             if (Recents.isSwitcher(this, pkg, cls) && Care.on(this)) { performGlobalAction(GLOBAL_ACTION_HOME); return; }   // Caretaken: no app switcher, just Home
             if (Recents.isSwitcher(this, pkg, cls)) {
                 switcherPkg = pkg; switcherAt = SystemClock.elapsedRealtime(); recents.switcherPkg = pkg;
-                if (recentsWanted()) recents.show();
-                main.removeCallbacks(settle); main.postDelayed(settle, 800);       // and settle it once the switcher has finished opening
+                // Swiping up to go Home also passes through the switcher: Motorola's gesture opens RecentsActivity as the
+                // finger starts, and Home comes up when it lets go (110 ms for a flick, ~350 ms for a slower swipe), while
+                // holding leaves the switcher on top. Any fixed wait got one of them wrong (the Recent page flashed on the
+                // way Home, or vanished after a hold), so look at what is really on top every 150 ms: cover the switcher the
+                // moment it is the top window, and give up as soon as Home is.
+                main.removeCallbacks(pollSwitcher); polls = 0;
+                if (recentsWanted()) main.postDelayed(pollSwitcher, 60);
                 return;
             }   // at once, so the switcher never shows
             if (!pkg.equals(getPackageName()) && isApp(pkg)) recents.saw(pkg);
-            else if (pkg.equals(getPackageName()) && cls != null && cls.toString().endsWith(".HomeActivity")) recents.sawHome();
+            else if (pkg.equals(getPackageName()) && cls != null && cls.toString().endsWith(".HomeActivity")) {
+                recents.sawHome();
+                // Home came up right after the switcher: that was a swipe Home, not a wish to switch apps
+                if (SystemClock.elapsedRealtime() - switcherAt < 1500) { main.removeCallbacks(pollSwitcher); recents.hide(); }
+            }
         }
         if (pkg.equals(getPackageName())) return;
         // an alarm is ringing and the clock app's own screen came up over Herbarium's: put Herbarium's back in front
