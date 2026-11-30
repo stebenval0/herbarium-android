@@ -52,6 +52,7 @@ public class Guard extends AccessibilityService {
     /** Only once Herbarium is the home screen (like the shade), and not yet in Caretaken mode. */
     private boolean recentsWanted() { return !Care.on(this) && Notes.isHome(this); }
     private final Runnable settle = () -> this.switcherCheck.run();
+    private final Runnable showRecents = () -> { if (recents != null && recentsWanted()) recents.show(); };
     private static final java.util.concurrent.ExecutorService looking = java.util.concurrent.Executors.newSingleThreadExecutor();
     /** Reading another window's contents is a call into that window's app, and when the window is Herbarium's own
      *  that call needs this main thread: so the looking happens on a worker thread, never here (it froze Herbarium). */
@@ -59,7 +60,8 @@ public class Guard extends AccessibilityService {
         if (recents == null) return;
         String sw = switcherPkg; boolean wanted = recentsWanted();
         looking.execute(() -> {
-            boolean on = sw != null && wanted && sw.equals(topApp());
+            String top = topApp();
+            boolean on = sw != null && wanted && sw.equals(top);
             main.post(() -> {
                 if (on) recents.show();
                 // a look taken while the switcher was still opening can see the app underneath: don't hide in that moment
@@ -127,12 +129,20 @@ public class Guard extends AccessibilityService {
             if (Recents.isSwitcher(this, pkg, cls) && Care.on(this)) { performGlobalAction(GLOBAL_ACTION_HOME); return; }   // Caretaken: no app switcher, just Home
             if (Recents.isSwitcher(this, pkg, cls)) {
                 switcherPkg = pkg; switcherAt = SystemClock.elapsedRealtime(); recents.switcherPkg = pkg;
-                if (recentsWanted()) recents.show();
+                // Swiping up to go Home also passes through the switcher (Motorola's gesture opens RecentsActivity, then
+                // Home comes up ~110 ms later): showing the Recent page at once made it pop up for a second after every
+                // swipe Home. So wait a moment, and don't show it if Home arrives first.
+                main.removeCallbacks(showRecents);
+                if (recentsWanted()) main.postDelayed(showRecents, 180);
                 main.removeCallbacks(settle); main.postDelayed(settle, 800);       // and settle it once the switcher has finished opening
                 return;
             }   // at once, so the switcher never shows
             if (!pkg.equals(getPackageName()) && isApp(pkg)) recents.saw(pkg);
-            else if (pkg.equals(getPackageName()) && cls != null && cls.toString().endsWith(".HomeActivity")) recents.sawHome();
+            else if (pkg.equals(getPackageName()) && cls != null && cls.toString().endsWith(".HomeActivity")) {
+                recents.sawHome();
+                // Home came up right after the switcher: that was a swipe Home, not a wish to switch apps
+                if (SystemClock.elapsedRealtime() - switcherAt < 400) { main.removeCallbacks(showRecents); recents.hide(); }   // (holding up for the switcher brings Home behind it later, ~770 ms)
+            }
         }
         if (pkg.equals(getPackageName())) return;
         // an alarm is ringing and the clock app's own screen came up over Herbarium's: put Herbarium's back in front
