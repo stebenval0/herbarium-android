@@ -32,9 +32,9 @@ Things Herbarium decided on purpose stay: Home never scrolls, no Recent list in 
 
 ## Phase 3: larger (a week or more)
 
-- [ ] Settings: a first page of six to eight sentence rows (text size and touch, calls, texts, Caretaken, notifications, protection, updates), each opening its own page. When a row can't act yet, a line under it says why (`AccessActivity`). 2 to 3 days.
-- [ ] Daily check-in to the helper, if wanted (question 5): one question at a set time, three answers and a skip for the day, sent through the `Report` path. 2 to 3 days, plus a decision on consent.
-- [ ] Practice pages from setup reachable again (question 9). 1 day.
+- [x] Settings: a first page of six to eight sentence rows (text size and touch, calls, texts, Caretaken, notifications, protection, updates), each opening its own page. When a row can't act yet, a line under it says why (`AccessActivity`). 2 to 3 days.
+- [x] Daily check-in to the helper, if wanted (question 5): one question at a set time, three answers and a skip for the day, sent through the `Report` path. 2 to 3 days, plus a decision on consent.
+- [x] Practice pages from setup reachable again (question 9). 1 day.
 
 ## Not doing
 
@@ -50,6 +50,9 @@ Things Herbarium decided on purpose stay: Home never scrolls, no Recent list in 
 - Anyone else's colours, icons, art, wording or code.
 
 ## Open questions for the owner
+
+Answered 2026-12-03 with the suggested defaults: Messages and People, a text card is a letter; say the name, on by default in Caretaken; a page after a call with Call again and Home; ceiling 2.2x; check-in yes, off until a helper switches it on; Emergency texts the helper after the call is placed; no photos or voice notes for now; no letters under the digits; practice for helpers; confirmation for Clear them all.
+
 
 1. "Messages" or "Texts"? "People" or "Contacts"? Is a text card still a letter?
 2. Speak the caller's name on ring, and on by default in Caretaken?

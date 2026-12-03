@@ -58,6 +58,15 @@ public class Checks {
         same("a number with no name", Announce.phrase("(225) 555-0100", false, false), "Someone is calling.");
         same("a hidden number", Announce.phrase(null, false, true), "A hidden number is calling.");
 
+        // ---- people and the check-in
+        same("a person needs a name", People.check(" ", "2255550100"), "Type a name.");
+        same("...and a number", People.check("Sam", "12"), "Type the phone number.");
+        same("a fine person", People.check("Sam", "(225) 555-0100"), "");
+        same("check-in, well", CheckIn.text("Ann", "well"), "Herbarium check-in: Ann says they're well today.");
+        same("check-in, call me", CheckIn.text("Ann", "call"), "Herbarium check-in: Ann asks you to call.");
+        same("check-in, no answer", CheckIn.text("", "none"), "Herbarium check-in: no answer today.");
+        same("check-in with no name set", CheckIn.text(null, "well"), "Herbarium check-in: They say they're well today.");
+
         // ---- words people read
         same("numbers in words", Summary.number(7), "seven");
         same("teens", Summary.number(11), "eleven");

@@ -47,6 +47,8 @@ final class CarePages {
             box.addView(warning(a, t, "Ask a helper: Herbarium's protection is off.", "Settings → Accessibility → Herbarium: switch it off and on again."), Ui.wide(t.sdp(10)));
         View undo = Undo.bar(a, t, refresh);
         if (undo != null) box.addView(undo, Ui.wide(t.sdp(8)));
+        View ask = CheckIn.card(a, t, refresh);
+        if (ask != null) box.addView(ask, Ui.wide(t.sdp(10)));
         if (!waiting.isEmpty()) {
             if (!t.large()) box.addView(Ui.heading(a, t, waiting.size() == 1 ? "Someone called you" : "People who called you"));   // (the card says it)
             // big text: the newest call to return in full, the others counted (all of them are on the Calls page)
@@ -120,6 +122,8 @@ final class CarePages {
 
         View undo = Undo.bar(a, t, refresh);
         if (undo != null) box.addView(undo, Ui.wide(t.dp(6)));
+        View ask = CheckIn.card(a, t, refresh);
+        if (ask != null) box.addView(ask, Ui.wide(t.dp(10)));
         // the letters: calls to return and texts waiting for him, newest first
         List<Object> feed = new ArrayList<>();
         int ci = 0, ti = 0;

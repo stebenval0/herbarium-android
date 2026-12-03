@@ -85,6 +85,7 @@ public class SetupActivity extends Activity {
         p = Theme.prefs(this);
         if (b != null) { screen = b.getString("screen", "welcome"); item = b.getInt("item"); practice = b.getInt("practice"); }
         else if (getIntent().getBooleanExtra("list", false)) screen = "list";      // from Settings: "Finish setting up"
+        else if (getIntent().getBooleanExtra("practice", false)) { screen = "practice"; practice = 0; }   // from Settings → Caretaken: practise again
         else if (p.contains("setupFor")) {                                           // came back part-way through (Android restarts
             screen = p.getString("setupScreen", "list");                             // Herbarium when it becomes the home screen):
             item = p.getInt("setupItem", 0); practice = p.getInt("setupPractice", 0); // the same page, not the start
@@ -111,6 +112,7 @@ public class SetupActivity extends Activity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (i.getBooleanExtra("list", false)) screen = "list";
+        if (i.getBooleanExtra("practice", false)) { screen = "practice"; practice = 0; }
         show();
     }
     @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) { show(); autoAdvance(); }

@@ -60,7 +60,7 @@ public class AccessActivity extends Activity {
         if (Care.settingsLocked(this)) { gate(col); setContentView(scroll); return; }
         col.addView(Ui.centered(Ui.caps(this, t, "Settings", 30, t.ink)));
         col.addView(Ui.centered(Ui.text(this, t, "✦ ✦ ✦", 14, t.gold, Theme.regular)), Ui.wide(t.sdp(6)));
-        TextView back = Ui.button(this, t, "‹ Back", v -> finish());
+        TextView back = Ui.button(this, t, "‹ Back", v -> onBackPressed());
         LinearLayout.LayoutParams bp = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); bp.gravity = Gravity.CENTER_HORIZONTAL; bp.topMargin = t.sdp(10);
         col.addView(back, bp);
 
@@ -100,6 +100,66 @@ public class AccessActivity extends Activity {
             return;
         }
 
+        if (page == null) { index(col); finishBuild(); return; }
+        TextView title = Ui.centered(Ui.caps(this, t, page, 26, t.sage));
+        col.addView(title, Ui.wide(t.sdp(18)));
+        switch (page) {
+            case TEXT: textPage(col, p); break;
+            case CALLS: callsSection(col, p); break;
+            case MESSAGES: messagesPage(col, p); break;
+            case PEOPLE: peoplePage(col); break;
+            case CARE: carePage(col, p); break;
+            case NOTES: notesPage(col, p); break;
+            case PROTECTION: protectionPage(col, p); break;
+            default: herbariumSection(col);
+        }
+        finishBuild();
+    }
+
+    // ---------------- the pages (the first page is a short list of sentences, each opening one of these)
+
+    static final String TEXT = "Text, touch and typing", CALLS = "Calls", MESSAGES = "Messages", PEOPLE = "People", CARE = "Caretaken",
+            NOTES = "Notifications and lock screen", PROTECTION = "Protection", ABOUT = "Updates and help";
+    private String page;
+
+    @Override public void onBackPressed() { if (page != null && !Care.callsOnly(this)) { page = null; scrollY = 0; build(); } else super.onBackPressed(); }
+
+    private void open(String which) { page = which; scrollY = 0; build(); }
+
+    /** The first page: one row per part of the phone. Under each, how it stands now, or why it can't act yet. */
+    private void index(LinearLayout col) {
+        RoleManager rm = getSystemService(RoleManager.class);
+        boolean contacts = checkSelfPermission(Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        boolean dialer = rm != null && rm.isRoleHeld(RoleManager.ROLE_DIALER), screens = rm != null && rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING);
+        row(col, TEXT, "Text at " + Math.round(t.scale * 100) + "%" + (t.steady ? ", steadier taps" : "") + (Keys.isDefault(this) ? ", Herbarium's keyboard" : "") + ".", null);
+        row(col, CALLS, dialer ? "Calls come in on Herbarium's screen; " + (Calls.screening(this) ? "only people you know ring." : "everyone rings.") : null,
+                dialer || screens ? null : "Herbarium isn't handling calls yet. Open this to switch it on.");
+        row(col, MESSAGES, Texts.isDefault(this) ? "Herbarium keeps the texts, sorted." : null, Texts.isDefault(this) ? null : "Another app keeps the texts.");
+        row(col, PEOPLE, contacts ? "Add someone, or change a name or number." : null, contacts ? null : "Herbarium can't see the contacts yet (Calls page).");
+        row(col, CARE, Care.on(this) ? "On. " + (Care.hasPin(this) ? "Settings are kept for helpers." : "No helper PIN yet.") : "Off. For a phone someone else looks after.",
+                Care.on(this) && !Care.hasPin(this) ? "Choose a helper PIN." : null);
+        row(col, NOTES, Notes.enabled(this) ? "Herbarium holds the notifications and sums them up." : null, Notes.enabled(this) ? null : "Herbarium can't see notifications yet.");
+        boolean guardOn = State.guardOn(this), adminOn = State.adminOn(this), vpnOk = android.net.VpnService.prepare(this) == null;
+        row(col, PROTECTION, State.token(this).isEmpty() ? "Not paired with a computer." : (guardOn && adminOn && vpnOk ? "Guard, filter and lock are on." : null),
+                !State.token(this).isEmpty() && !(guardOn && adminOn && vpnOk) ? "Part of the protection is off." : null);
+        int problems = Problems.count();
+        row(col, ABOUT, "Version " + version() + (problems == 0 ? "." : ". " + Summary.capital(Summary.count(problems, "problem")) + " noticed."), null);
+    }
+
+    private String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; } }
+
+    /** One row of the first page: the name, and a line saying how it is (sepia) or what it needs (ochre). */
+    private void row(LinearLayout col, String name, String state, String needs) {
+        LinearLayout r = card();
+        r.addView(Ui.wholeWords(Ui.text(this, t, name, 21, t.ink, Theme.semi), 14));
+        String line = needs != null ? needs : state;
+        if (line != null) r.addView(Ui.text(this, t, line, 16, needs != null ? t.ochre : t.sepia, Theme.regular), Ui.wide(t.sdp(4)));
+        r.setContentDescription(name + (line == null ? "" : ". " + line));
+        Steady.tap(r, t, v -> open(name));
+        col.addView(r, Ui.wide(t.sdp(12)));
+    }
+
+    private void textPage(LinearLayout col, SharedPreferences p) {
         // ---------------- text size
         col.addView(Ui.heading(this, t, "Text size"));
         TextView sample = Ui.body(this, t, HomeActivity.longDate() + ". Everything on the phone grows or shrinks together.", 20);
@@ -122,6 +182,36 @@ public class AccessActivity extends Activity {
         col.addView(Ui.heading(this, t, "Touch"));
         col.addView(Ui.toggle(this, t, "Steadier taps", "A tap still counts if your finger slides or rests a moment, and a quick accidental second tap is ignored.",
                 t.steady, v -> { p.edit().putBoolean("steady", !t.steady).apply(); rebuild(); }));
+        col.addView(Ui.heading(this, t, "Seeing"));
+        col.addView(Ui.toggle(this, t, "Stronger contrast", "Darker ink by day, brighter ink by night.",
+                t.contrast, v -> { p.edit().putBoolean("contrast", !t.contrast).apply(); rebuild(); }));
+        col.addView(Ui.body(this, t, "Day and night", 20), Ui.wide(t.sdp(12)));
+        LinearLayout looks = Ui.row(this);
+        String look = p.getString("look", "auto");
+        for (String[] o : new String[][]{{"auto", "With the sun"}, {"day", "Always day"}, {"night", "Always night"}}) {
+            TextView b = look.equals(o[0]) ? Ui.primary(this, t, o[1], v -> { p.edit().putString("look", o[0]).apply(); rebuild(); })
+                                           : Ui.button(this, t, o[1], v -> { p.edit().putString("look", o[0]).apply(); rebuild(); });
+            if (t.large()) { looks.addView(b, Ui.wide(looks.getChildCount() == 0 ? 0 : t.sdp(8))); continue; }   // one under another, words whole
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.btn(13));
+            LinearLayout.LayoutParams w = Ui.weight(); w.setMargins(t.dp(3), 0, t.dp(3), 0);
+            looks.addView(b, w);
+        }
+        if (t.large()) looks.setOrientation(LinearLayout.VERTICAL);
+        col.addView(looks, Ui.wide(t.sdp(8)));
+
+        col.addView(Ui.heading(this, t, "Keyboard"));
+        boolean kbd = Keys.isDefault(this);
+        col.addView(Ui.text(this, t, kbd ? "Herbarium's keyboard is in use: big keys that grow with the text, word suggestions, and voice typing (the round microphone key)."
+                : "The phone is using another keyboard. Herbarium's has big keys that grow with the text, word suggestions, and voice typing.", 17, t.sepia, Theme.regular));
+        if (!kbd) {
+            TextView kmsg = Ui.text(this, t, "", 17, t.ochre, Theme.regular);
+            col.addView(Ui.primary(this, t, "Use Herbarium's keyboard", v -> { String next = Keys.choose(this); if (next.isEmpty()) rebuild(); else kmsg.setText(next); }), Ui.wide(t.sdp(10)));
+            col.addView(kmsg, Ui.wide(t.sdp(6)));
+        }
+
+    }
+
+    private void carePage(LinearLayout col, SharedPreferences p) {
         col.addView(Ui.heading(this, t, "Caretaken"));
         col.addView(Ui.toggle(this, t, "Caretaken mode", "For a phone someone else looks after. Home shows only calling, messages and contacts; "
                         + "missed calls wait in big letters until they're returned; the ringer stays on; and the keyboard listens first.",
@@ -150,33 +240,10 @@ public class AccessActivity extends Activity {
                     Guard.allow(this, "calls"); startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }), Ui.wide(t.sdp(10)));
         }
 
-        col.addView(Ui.heading(this, t, "Keyboard"));
-        boolean kbd = Keys.isDefault(this);
-        col.addView(Ui.text(this, t, kbd ? "Herbarium's keyboard is in use: big keys that grow with the text, word suggestions, and voice typing (the round microphone key)."
-                : "The phone is using another keyboard. Herbarium's has big keys that grow with the text, word suggestions, and voice typing.", 17, t.sepia, Theme.regular));
-        if (!kbd) {
-            TextView kmsg = Ui.text(this, t, "", 17, t.ochre, Theme.regular);
-            col.addView(Ui.primary(this, t, "Use Herbarium's keyboard", v -> { String next = Keys.choose(this); if (next.isEmpty()) rebuild(); else kmsg.setText(next); }), Ui.wide(t.sdp(10)));
-            col.addView(kmsg, Ui.wide(t.sdp(6)));
-        }
+        practiceAndCheckIn(col);
+    }
 
-        col.addView(Ui.heading(this, t, "Seeing"));
-        col.addView(Ui.toggle(this, t, "Stronger contrast", "Darker ink by day, brighter ink by night.",
-                t.contrast, v -> { p.edit().putBoolean("contrast", !t.contrast).apply(); rebuild(); }));
-        col.addView(Ui.body(this, t, "Day and night", 20), Ui.wide(t.sdp(12)));
-        LinearLayout looks = Ui.row(this);
-        String look = p.getString("look", "auto");
-        for (String[] o : new String[][]{{"auto", "With the sun"}, {"day", "Always day"}, {"night", "Always night"}}) {
-            TextView b = look.equals(o[0]) ? Ui.primary(this, t, o[1], v -> { p.edit().putString("look", o[0]).apply(); rebuild(); })
-                                           : Ui.button(this, t, o[1], v -> { p.edit().putString("look", o[0]).apply(); rebuild(); });
-            if (t.large()) { looks.addView(b, Ui.wide(looks.getChildCount() == 0 ? 0 : t.sdp(8))); continue; }   // one under another, words whole
-            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.btn(13));
-            LinearLayout.LayoutParams w = Ui.weight(); w.setMargins(t.dp(3), 0, t.dp(3), 0);
-            looks.addView(b, w);
-        }
-        if (t.large()) looks.setOrientation(LinearLayout.VERTICAL);
-        col.addView(looks, Ui.wide(t.sdp(8)));
-
+    private void notesPage(LinearLayout col, SharedPreferences p) {
         // ---------------- notifications
         col.addView(Ui.heading(this, t, "Notifications"));
         if (!Notes.enabled(this)) {
@@ -196,6 +263,9 @@ public class AccessActivity extends Activity {
                         + (Notes.isHome(this) ? "" : " (Starts once Herbarium is your home screen.)"),
                 p.getBoolean("shade", true), v -> { p.edit().putBoolean("shade", !p.getBoolean("shade", true)).apply(); rebuild(); }));
 
+    }
+
+    private void protectionPage(LinearLayout col, SharedPreferences p) {
         // ---------------- Clausus
         col.addView(Ui.heading(this, t, "Clausus"));
         String cl;
@@ -214,7 +284,9 @@ public class AccessActivity extends Activity {
         boolean guardOn = State.guardOn(this), adminOn = State.adminOn(this), vpnOk = android.net.VpnService.prepare(this) == null;
         col.addView(Ui.text(this, t, String.join(t.large() ? "\n" : "     ", mark(guardOn, "App guard"), mark(adminOn, "Can't be uninstalled"), mark(vpnOk, "Website filter")), 16, guardOn && adminOn && vpnOk ? t.sage : t.ochre, Theme.regular), Ui.wide(t.sdp(8)));
 
-        callsSection(col, p);
+    }
+
+    private void messagesPage(LinearLayout col, SharedPreferences p) {
         RoleManager rm = getSystemService(RoleManager.class);
 
         // ---------------- texts
@@ -228,8 +300,89 @@ public class AccessActivity extends Activity {
             col.addView(Ui.primary(this, t, "Use Herbarium for texts", v -> { Guard.allow(this, "texts"); startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_SMS), 4); }), Ui.wide(t.sdp(10)));
         }
 
-        herbariumSection(col);
-        finishBuild();
+    }
+
+    /** People: add someone, or change a name or number. Saved in the phone's own contacts, never deleted from here. */
+    private void peoplePage(LinearLayout col) {
+        boolean read = checkSelfPermission(Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        boolean write = checkSelfPermission(Manifest.permission.WRITE_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (!read || !write) {
+            col.addView(Ui.text(this, t, "Herbarium needs to see and change the contacts to keep this list.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(10)));
+            col.addView(Ui.primary(this, t, "Let Herbarium keep the contacts", v -> requestPermissions(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS}, 7)), Ui.wide(t.sdp(10)));
+            return;
+        }
+        col.addView(personForm(null), Ui.wide(t.sdp(14)));
+        java.util.List<People.Person> all = People.all(this);
+        col.addView(Ui.heading(this, t, all.isEmpty() ? "Nobody saved yet" : "Saved"));
+        for (People.Person who : all) {
+            LinearLayout r = card();
+            r.addView(Ui.wholeWords(Ui.text(this, t, (who.favourite ? "★ " : "") + who.name, 19, t.ink, Theme.semi), 14));
+            r.addView(Ui.text(this, t, who.number, 16, t.sepia, Theme.regular), Ui.wide(t.dp(2)));
+            LinearLayout slot = Ui.column(this);
+            TextView change = Ui.button(this, t, "Change", v -> { slot.removeAllViews(); slot.addView(personForm(who), Ui.wide(t.sdp(10))); v.setVisibility(View.GONE); });
+            r.addView(change, Ui.wide(t.sdp(8)));
+            r.addView(slot, Ui.wide());
+            col.addView(r, Ui.wide(t.sdp(8)));
+        }
+    }
+
+    /** The form for a new person (who == null) or for changing someone saved. */
+    private LinearLayout personForm(People.Person who) {
+        LinearLayout f = card();
+        f.addView(Ui.caps(this, t, who == null ? "Add a person" : "Change " + Missed.first(who.name), 15, t.sage));
+        EditText name = field("Name", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        EditText number = field("Phone number", InputType.TYPE_CLASS_PHONE);
+        if (who != null) { name.setText(who.name); number.setText(who.number); }
+        f.addView(name, Ui.wide(t.sdp(8))); f.addView(number, Ui.wide(t.sdp(8)));
+        boolean[] fav = {who != null && who.favourite};
+        LinearLayout[] favRow = new LinearLayout[1];
+        Runnable[] drawFav = new Runnable[1];
+        LinearLayout favSlot = Ui.column(this);
+        drawFav[0] = () -> { favSlot.removeAllViews(); favSlot.addView(Ui.toggle(this, t, "A favourite", "Favourites are on Home, one tap to call.", fav[0], v -> { fav[0] = !fav[0]; drawFav[0].run(); })); };
+        drawFav[0].run();
+        f.addView(favSlot, Ui.wide(t.sdp(8)));
+        TextView msg = Ui.text(this, t, "", 16, t.ochre, Theme.regular);
+        f.addView(msg, Ui.wide(t.sdp(4)));
+        f.addView(Ui.primary(this, t, who == null ? "Save this person" : "Save the change", v -> {
+            String err = who == null ? People.add(this, name.getText().toString(), number.getText().toString(), fav[0])
+                                     : People.change(this, who, name.getText().toString(), number.getText().toString(), fav[0]);
+            if (err.isEmpty()) rebuild(); else msg.setText(err);
+        }), Ui.wide(t.sdp(10)));
+        return f;
+    }
+
+    /** Caretaken extras for helpers: practise again with the person, and the daily check-in. */
+    private void practiceAndCheckIn(LinearLayout col) {
+        if (!Care.on(this)) return;
+        col.addView(Ui.heading(this, t, "Practice"));
+        col.addView(Ui.text(this, t, "The three practice pages from setup: a pretend call, a pretend missed call, and a spoken reply. Best done together.", 17, t.sepia, Theme.regular));
+        col.addView(Ui.button(this, t, "Practise together", v -> startActivity(new Intent(this, SetupActivity.class).putExtra("practice", true))), Ui.wide(t.sdp(10)));
+
+        col.addView(Ui.heading(this, t, "Daily check-in"));
+        String to = Report.to(this);
+        boolean on = CheckIn.on(this);
+        int h = CheckIn.hour(this);
+        String at = h == 12 ? "noon" : (h > 12 ? (h - 12) + " pm" : h + " am");
+        col.addView(Ui.text(this, t, to.isEmpty()
+                ? "Needs a helper's number first (Report, under Calls only, or set it here once the check-in is on)."
+                : "Each day at " + at + ", Home asks \u201cHow are you today?\u201d with three answers: I'm well, Not so good, Please call me, and Not today. "
+                  + "The answer is texted to " + to + ". The card always says it goes to the helper. With no answer by 6 pm, " + to + " gets \u201cno answer today\u201d.",
+                17, t.sepia, Theme.regular));
+        if (to.isEmpty()) {
+            EditText rn = field("Helper's number", InputType.TYPE_CLASS_PHONE);
+            col.addView(rn, Ui.wide(t.sdp(8)));
+            col.addView(Ui.button(this, t, "Save the number", v -> { Report.setTo(this, rn.getText().toString()); rebuild(); }), Ui.wide(t.sdp(8)));
+            return;
+        }
+        col.addView(Ui.toggle(this, t, "Ask every day", on ? "On, at " + at + "." : "Off.", on, v -> {
+            if (checkSelfPermission(Manifest.permission.SEND_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.SEND_SMS}, 8);
+            CheckIn.set(this, !on, h); rebuild();
+        }), Ui.wide(t.sdp(8)));
+        if (on) {
+            TextView earlier = Steady.repeatable(Ui.button(this, t, "Earlier", v -> { CheckIn.set(this, true, Math.max(7, h - 1)); rebuild(); }));
+            TextView later = Steady.repeatable(Ui.button(this, t, "Later", v -> { CheckIn.set(this, true, Math.min(17, h + 1)); rebuild(); }));
+            col.addView(Ui.sideBySide(this, t, earlier, later), Ui.wide(t.sdp(8)));
+        }
     }
 
     /** The helper PIN: only someone who knows it can open these settings (or Android's) while they are kept for helpers. */
