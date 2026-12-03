@@ -21,14 +21,14 @@ Things Herbarium decided on purpose stay: Home never scrolls, no Recent list in 
 
 ## Phase 2: new behaviour, still contained (about 3 to 4 days)
 
-- [ ] Undo after "Done" and "Not now" on Home. The card shrinks to one line with the name and an Undo button, kept until the person's next action, no timer. Needs the reverse of `Missed.aside` and `HomePages.putAway`, with a check in `tests/Checks.java`. 4 to 6 h.
-- [ ] Dial pad: show the contact's name under the typed number when it matches, via `PhoneLookup` on a background executor. Nothing extra for unknown numbers and no offer to save them (`DialActivity`). 3 h.
-- [ ] Dial pad in emergency mode: name the number on the Call button. Small.
-- [ ] Call screen: quieter and louder buttons under Speaker and Mute, stepping through `VolumeCard.step` with the level shown (`CallActivity`). 3 h.
-- [ ] Speak the caller's name once when it rings (question 2): slowly, on the ring stream, stopped by a volume key or Answer. For a number with no name, a short phrase rather than the digits. A setting in `AccessActivity`. 4 to 6 h.
-- [ ] A page after a call (question 3): the name, how long it lasted, Call again and Home. It stays until tapped, or for well over 5 seconds. Today the screen closes as soon as the call ends. 4 to 6 h.
-- [ ] Conversations at big sizes: cut the 40 dp bubble side margin to about 12 dp when `t.large()`, and add a ceiling for reading text if wanted (question 4) (`ThreadActivity`, `CarePages.callRow`). 2 to 3 h.
-- [ ] "Read it to me" on a received text, reusing the summary voice (`ThreadActivity`). 2 h.
+- [x] Undo after "Done" and "Not now" on Home. The card shrinks to one line with the name and an Undo button, kept until the person's next action, no timer. Needs the reverse of `Missed.aside` and `HomePages.putAway`, with a check in `tests/Checks.java`. 4 to 6 h.
+- [x] Dial pad: show the contact's name under the typed number when it matches, via `PhoneLookup` on a background executor. Nothing extra for unknown numbers and no offer to save them (`DialActivity`). 3 h.
+- [x] Dial pad in emergency mode: name the number on the Call button. Small.
+- [x] Call screen: quieter and louder buttons under Speaker and Mute, stepping through `VolumeCard.step` with the level shown (`CallActivity`). 3 h.
+- [x] Speak the caller's name once when it rings (question 2): slowly, on the ring stream, stopped by a volume key or Answer. For a number with no name, a short phrase rather than the digits. A setting in `AccessActivity`. 4 to 6 h.
+- [x] A page after a call (question 3): the name, how long it lasted, Call again and Home. It stays until tapped, or for well over 5 seconds. Today the screen closes as soon as the call ends. 4 to 6 h.
+- [x] Conversations at big sizes: cut the 40 dp bubble side margin to about 12 dp when `t.large()`, and add a ceiling for reading text if wanted (question 4) (`ThreadActivity`, `CarePages.callRow`). 2 to 3 h.
+- [x] "Read it to me" on a received text, reusing the summary voice (`ThreadActivity`). 2 h.
 
 ## Phase 3: larger (a week or more)
 

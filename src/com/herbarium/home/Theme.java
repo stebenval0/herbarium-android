@@ -87,6 +87,8 @@ final class Theme {
     }
 
     /** The same look at another text size (Caretaken Home steps down until it fits the screen whole). */
+    /** How far conversation text grows (the person's own size above this still applies to everything else). */
+    static final float READ_CEILING = 2.2f;
     Theme withScale(Context c, float s) { return new Theme(c, night, Math.max(1f, Math.min(scale, s)), steady, contrast); }
 
     /** Swap a colour the engravings are written in for this palette's version. */

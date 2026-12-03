@@ -156,7 +156,8 @@ public class ThreadActivity extends Activity {
 
     @Override protected void onResume() { super.onResume(); if (thread >= 0) { Texts.openThread = thread; bg.execute(() -> Texts.markRead(this, thread)); } }
     @Override protected void onPause() { if (Texts.openThread == thread) Texts.openThread = -1; super.onPause(); }
-    @Override protected void onDestroy() { unregisterReceiver(changed); bg.shutdown(); super.onDestroy(); }
+    @Override protected void onDestroy() { unregisterReceiver(changed); bg.shutdown(); voice.close(); super.onDestroy(); }
+    private final Voice voice = new Voice(this);
 
     /** Nobody chosen yet: the people they know, big, and a box for a number. */
     /** Nobody chosen yet: type a name or number (the keyboard is already up), or tap one of the people you text most. */
@@ -305,10 +306,13 @@ public class ThreadActivity extends Activity {
 
         if (list.size() >= limit) col.addView(Ui.button(this, t, "Show earlier messages", v -> { limit += 200; load(false); }), Ui.wide(t.sdp(14)));
         long lastDay = -1;
+        Texts.Msg newestIn = null;     // the newest message from them gets "Read it to me"
+        for (Texts.Msg m : list) if (!m.mine && !m.text.isEmpty()) newestIn = m;
+        if (newestIn != null) voice.warm();
         for (Texts.Msg m : list) {
             long day = dayOf(m.date);
             if (day != lastDay) { lastDay = day; col.addView(Ui.centered(Ui.text(this, t, dayLabel(m.date), 15, t.sepia, Theme.italic)), Ui.wide(t.sdp(16))); }
-            col.addView(card(m, care, group), Ui.wide(t.sdp(8)));
+            col.addView(card(m, care, group, m == newestIn), Ui.wide(t.sdp(8)));
         }
         if (list.isEmpty()) col.addView(Ui.centered(Ui.text(this, t, "Nothing here yet. Write below.", 18, t.sepia, Theme.regular)), Ui.wide(t.sdp(24)));
         // some senders (names like "AMAZON") can't be written back to
@@ -318,7 +322,10 @@ public class ThreadActivity extends Activity {
     }
 
     /** One message, as a card: mine on the right in sage, theirs on the left on paper. */
-    private View card(Texts.Msg m, boolean care, boolean group) {
+    private View card(Texts.Msg m, boolean care, boolean group, boolean readable) {
+        // the conversation's own text stops growing at 2.2 times (Theme.READ_CEILING), so a message still fits a few
+        // words to a line; everything else on the page keeps the person's full size
+        Theme t = this.t.withScale(this, Theme.READ_CEILING);
         LinearLayout wrap = Ui.row(this);
         wrap.setGravity(m.mine ? Gravity.END : Gravity.START);
         LinearLayout c = Ui.column(this);
@@ -354,7 +361,15 @@ public class ThreadActivity extends Activity {
             c.addView(Ui.button(this, t, "Try again", v -> bg.execute(() -> Texts.retry(getApplicationContext(), m))), Ui.wide(t.sdp(6)));
         }
         LinearLayout.LayoutParams cp = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (m.mine) cp.leftMargin = t.dp(40); else cp.rightMargin = t.dp(40);
+        if (readable && Summary.canSpeak(this)) {
+            String said = care ? Sorter.withoutLinks(m.text) : m.text;
+            TextView read = Ui.button(this, this.t, "Read it to me", v -> voice.say(said));
+            read.setContentDescription("Read this message aloud");
+            c.addView(read, Ui.wide(t.sdp(8)));
+        }
+        // big text: a narrower gap beside each message, so more words fit on a line
+        int side = this.t.large() ? t.dp(12) : t.dp(40);
+        if (m.mine) cp.leftMargin = side; else cp.rightMargin = side;
         wrap.addView(c, cp);
         return wrap;
     }
