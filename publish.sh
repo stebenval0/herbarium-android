@@ -17,14 +17,18 @@ if ! "$GH" repo view "$REPO" >/dev/null 2>&1; then
   "$GH" repo create "$REPO" --public --description "Herbarium for Android: a calm home screen. Download it from Releases."
 fi
 
+[[ $(git branch --show-current) == main ]] || { echo "Publish from main (git checkout main, then merge the work in first)."; exit 1; }
 ./release.sh "${1:-}" "${2:-}"
 read -r CODE NAME < VERSION
 # the source and the install guide (README.md) go up with every release
 git add -A && git commit -q -m "Herbarium $NAME${1:+: $1}" || true
 git push -q origin main
 cp "dist/Herbarium-$NAME.apk" dist/Herbarium.apk
-"$GH" release create "v$NAME" --repo "$REPO" --title "Herbarium $NAME" --notes "${1:-Herbarium $NAME}" \
+# --latest: v0.2.x tags sort below the old v2.x ones, so "latest" must be said, or phones never see the update
+"$GH" release create "v$NAME" --repo "$REPO" --title "Herbarium $NAME" --notes "${1:-Herbarium $NAME}" --latest \
   "dist/Herbarium-$NAME.apk" dist/Herbarium.apk dist/latest.json
+got=$(curl -sL "https://github.com/$REPO/releases/latest/download/latest.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["code"])' 2>/dev/null || echo "?")
+[[ $got == "$CODE" ]] && echo "The update link serves build $CODE." || echo "WARNING: the update link serves build $got, not $CODE. Mark v$NAME as the latest release on GitHub."
 echo
 echo "Published Herbarium $NAME."
 echo "Download link to share:  https://github.com/$REPO/releases/latest/download/Herbarium.apk"
