@@ -20,7 +20,33 @@ import android.widget.TextView;
 public class DialActivity extends Activity {
     private Theme t;
     private final StringBuilder number = new StringBuilder();
-    private TextView shown, msg;
+    private TextView shown, msg, who;
+    private final java.util.concurrent.ExecutorService lookups = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private int asked;     // which typed number the latest lookup is for (older answers are dropped)
+
+    @Override protected void onDestroy() { lookups.shutdownNow(); super.onDestroy(); }
+
+    /** The saved name for the number typed so far, looked up off the main thread. */
+    private void lookUp(String n) {
+        int mine = ++asked;
+        if (n.replaceAll("[^0-9]", "").length() < 3) { who.setVisibility(android.view.View.GONE); return; }
+        lookups.execute(() -> {
+            String name = null;
+            if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                Uri u = Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(n));
+                try (android.database.Cursor c = getContentResolver().query(u, new String[]{android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME}, null, null, null)) {
+                    if (c != null && c.moveToFirst()) name = c.getString(0);
+                } catch (Exception x) { Problems.note("DialActivity.lookUp", x); }
+            }
+            String found = name;
+            ui.post(() -> {
+                if (mine != asked || isFinishing()) return;
+                who.setText(found == null ? "" : found);
+                who.setVisibility(found == null || found.trim().isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+            });
+        });
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -43,6 +69,10 @@ public class DialActivity extends Activity {
         shown.setMinHeight(t.dp(56)); shown.setMaxLines(1);   // (not setSingleLine: that stops the text from shrinking to fit)
         shown.setAutoSizeTextTypeUniformWithConfiguration(16, Math.round(t.sp(36)), 1, TypedValue.COMPLEX_UNIT_SP);
         col.addView(shown, Ui.wide(t.dp(14)));
+        // whose number it is, when it's someone saved (nothing for unknown numbers, and no offer to save them)
+        who = Ui.centered(Ui.text(this, t, "", 20, t.sage, Theme.italic));
+        who.setMaxLines(1); who.setEllipsize(android.text.TextUtils.TruncateAt.END); who.setVisibility(android.view.View.GONE);
+        col.addView(who, Ui.wide());
         msg = Ui.centered(Ui.text(this, t, "", 16, t.ochre, Theme.regular));
         col.addView(msg, Ui.wide());
 
@@ -95,7 +125,10 @@ public class DialActivity extends Activity {
             callButton.setBackground(ready ? callFilled : callOutline);
             callButton.setTextColor(ready ? callFilledColor : callOutlineColor);
             callButton.setContentDescription(ready ? "Call " + n.replaceAll("(.)", "$1 ") : "Call: type a number first");
+            // in an emergency the button says which number it rings
+            callButton.setText(getIntent().getBooleanExtra("emergency", false) && ready && n.length() <= 4 ? "Call " + n : "Call");
         }
+        lookUp(n);
     }
     private TextView callButton; private android.graphics.drawable.Drawable callFilled, callOutline; private int callFilledColor, callOutlineColor;
 
