@@ -26,7 +26,7 @@ public class NewContact extends JobService {
     static final String PREFIX = "Herbarium Alert:";
     private static final int JOB = 7402;
 
-    /** Watch the contacts (set again after every change, as Android asks). The first look only notes what's there. */
+    /** Watch the contacts (set again after every change, as The phone asks). The first look only notes what's there. */
     static void watch(Context c) {
         JobScheduler js = c.getSystemService(JobScheduler.class);
         if (js == null) return;

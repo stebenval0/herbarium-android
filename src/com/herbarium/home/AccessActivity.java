@@ -73,7 +73,7 @@ public class AccessActivity extends Activity {
 
         // calls only: the phone keeps its own home screen, phone and texts apps; Herbarium only decides who may ring
         if (Care.callsOnly(this)) {
-            col.addView(Ui.text(this, t, "This phone keeps its own home screen, phone and texts. Herbarium only decides who may ring, and keeps the ringer loud.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(16)));
+            col.addView(Ui.text(this, t, "This phone keeps its own start screen, phone and texts. Herbarium only decides who may ring, and keeps the ringer loud.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(16)));
             callsSection(col, p);
             col.addView(Ui.heading(this, t, "For helpers"));
             pinSection(col);
@@ -247,20 +247,20 @@ public class AccessActivity extends Activity {
         // ---------------- notifications
         col.addView(Ui.heading(this, t, "Notifications"));
         if (!Notes.enabled(this)) {
-            col.addView(Ui.text(this, t, "Let Herbarium hold your notifications, so the home screen can sum them up in a few calm lines.", 17, t.sepia, Theme.regular));
+            col.addView(Ui.text(this, t, "Let Herbarium hold your notifications, so Home can sum them up in a few calm lines.", 17, t.sepia, Theme.regular));
             col.addView(Ui.primary(this, t, "Let Herbarium hold notifications", v -> Notes.askAccess(this)), Ui.wide(t.sdp(10)));
         }
-        col.addView(Ui.toggle(this, t, "Keep notifications in Herbarium", "Takes them out of Android's own list once Herbarium has them. Calls and music controls stay."
-                        + (Notes.isHome(this) ? "" : " (Starts once Herbarium is your home screen.)"),
+        col.addView(Ui.toggle(this, t, "Keep notifications in Herbarium", "Takes them out of the phone's own list once Herbarium has them. Calls and music controls stay."
+                        + (Notes.isHome(this) ? "" : " (Starts once Herbarium opens first.)"),
                 p.getBoolean("tidyNotes", true), v -> { p.edit().putBoolean("tidyNotes", !Notes.tidy(this)).apply(); rebuild(); }));
 
         // ---------------- lock screen
         col.addView(Ui.heading(this, t, "Lock screen"));
-        col.addView(Ui.toggle(this, t, "Herbarium on the lock screen", "The time, the day's summary and a big Open button, instead of Android's own.",
+        col.addView(Ui.toggle(this, t, "Herbarium on the lock screen", "The time, the day's summary and a big Open button, instead of the phone's plain one.",
                 p.getBoolean("lockFace", true), v -> { p.edit().putBoolean("lockFace", !p.getBoolean("lockFace", true)).apply(); rebuild(); }));
 
-        col.addView(Ui.toggle(this, t, "Herbarium's shade", "Pull down from the very top edge (or tap the time at the top of the home screen) for the day's notes and big controls."
-                        + (Notes.isHome(this) ? "" : " (Starts once Herbarium is your home screen.)"),
+        col.addView(Ui.toggle(this, t, "Herbarium's shade", "Pull down from the very top edge (or tap the time at the top of Home) for the day's notes and big controls."
+                        + (Notes.isHome(this) ? "" : " (Starts once Herbarium opens first.)"),
                 p.getBoolean("shade", true), v -> { p.edit().putBoolean("shade", !p.getBoolean("shade", true)).apply(); rebuild(); }));
 
     }
@@ -496,7 +496,7 @@ public class AccessActivity extends Activity {
                 upd.setText("Herbarium " + rel.optString("version") + " is ready." + (rel.optString("notes").isEmpty() ? "" : " " + rel.optString("notes")));
                 updBox.addView(Ui.primary(this, t, "Update Herbarium", v -> {
                     upd.setText("Fetching the update…");
-                    new Thread(() -> { String err = Updater.install(this, rel); runOnUiThread(() -> upd.setText(err.isEmpty() ? "Android will ask you to confirm." : "Couldn't update: " + err)); }).start();
+                    new Thread(() -> { String err = Updater.install(this, rel); runOnUiThread(() -> upd.setText(err.isEmpty() ? "The phone will ask you to confirm." : "Couldn't update: " + err)); }).start();
                 }), Ui.wide(t.sdp(10)));
             });
         }).start();

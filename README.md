@@ -1,8 +1,8 @@
-# Herbarium for Android
+# Herbarium
 
-A calm home screen for Android. Pressed-flower plates instead of rows of icons. A few readable lines instead of a pile of notifications. Big, forgiving buttons, and text that grows up to three times its normal size.
+A calm phone. Pressed-flower plates instead of rows of icons. A few readable lines instead of a pile of notifications. Big, forgiving buttons, and text that grows up to three times its normal size.
 
-**[Download Herbarium](https://github.com/stebenval0/herbarium-android/releases/latest/download/Herbarium.apk)** (Android 11 or newer)
+**[Download Herbarium](https://github.com/stebenval0/herbarium-android/releases/latest/download/Herbarium.apk)** (for phones with Android 11 or newer)
 
 ---
 
@@ -14,7 +14,7 @@ A calm home screen for Android. Pressed-flower plates instead of rows of icons. 
 4. Tap **Install**, then **Open**.
 5. When the phone asks which home screen to use, choose **Herbarium** and **Always**.
 
-Herbarium then asks who the phone is for and walks you through a short checklist, one step per page: name, text size, town (for the weather), home screen, calls, texts, keyboard and voice, notifications, protection, and, for a phone you look after, favourite people and a helper PIN. You can change all of it later in Herbarium's **Settings**.
+Herbarium then asks who the phone is for and walks you through a short checklist, one step per page: name, text size, town (for the weather), opening on Herbarium, calls, texts, keyboard and voice, notifications, protection, and, for a phone you look after, favourite people and a helper PIN. You can change all of it later in Herbarium's **Settings**.
 
 ### "Restricted setting"
 
@@ -46,4 +46,4 @@ Herbarium checks for a new version once a day and, when there is one, shows a qu
 
 ## Building from source
 
-The source is in this repository: plain Java, no Gradle. You need the Android SDK (build-tools 36.1.0, platform android-36) and JDK 17 or newer. Fetch the offline speech libraries listed in `libs/README` into `libs/vosk` and `libs/jna`, then run `./build.sh`; it runs the checks in `tests/` and writes `Herbarium.apk`, signed with a key of your own. `vendor/` holds Android's MMS message code (Apache-2.0, see `vendor/README`); the Literata fonts in `assets/fonts` are under the SIL Open Font License.
+The source is in this repository: plain Java, no Gradle. You need the Android SDK (build-tools 36.1.0, platform android-36) JDK 17 or newer, and Python 3 (it writes the shared colours from `tokens.json`, the same file the Herbarium computer uses). Fetch the offline speech libraries listed in `libs/README` into `libs/vosk` and `libs/jna`, then run `./build.sh`; it runs the checks in `tests/` and writes `Herbarium.apk`, signed with a key of your own. `vendor/` holds Android's MMS message code (Apache-2.0, see `vendor/README`); the Literata fonts in `assets/fonts` are under the SIL Open Font License.

@@ -232,7 +232,7 @@ public class SetupActivity extends Activity {
                 + "It becomes all about calling: only people they know get through, missed calls wait in big letters, "
                 + "texts from strangers and scams stay out of sight, and the settings are kept for helpers.");
         col.addView(calls, Ui.wide(t.sdp(20)));
-        small(col, "For someone who likes their phone as it is. Their home screen, phone and texts stay the same; "
+        small(col, "For someone who likes their phone as it is. Their start screen, phone and texts stay the same; "
                 + "Herbarium only lets people they know ring, and keeps the ringer loud.");
     }
 
@@ -272,7 +272,7 @@ public class SetupActivity extends Activity {
             p.edit().putBoolean("unlockShown", true).apply();
             l.add(new Item("unlock", "Unlock Herbarium's switches", true, () -> !restricted(a)));
         }
-        l.add(new Item("home", "Herbarium as the home screen", true, () -> rm != null && rm.isRoleHeld(RoleManager.ROLE_HOME)));
+        l.add(new Item("home", "Herbarium opens first", true, () -> rm != null && rm.isRoleHeld(RoleManager.ROLE_HOME)));
         l.add(new Item("calls", "Calls", true, () -> rm != null && rm.isRoleHeld(RoleManager.ROLE_DIALER) && granted(a, Manifest.permission.READ_CONTACTS)
                 && (!care || (granted(a, Manifest.permission.READ_CALL_LOG) && granted(a, Manifest.permission.CALL_PHONE)))));
         if (care) l.add(new Item("people", "Favourite people", false, () -> !CarePages.starred(a).isEmpty() || p.getBoolean("skip_people", false)));
@@ -302,9 +302,9 @@ public class SetupActivity extends Activity {
             case "unlock": itemUnlock(col); break;
             case "size": itemSize(col); break;
             case "town": itemTown(col); break;
-            case "home": itemRole(col, "The home screen", RoleManager.ROLE_HOME, null,
+            case "home": itemRole(col, "Herbarium opens first", RoleManager.ROLE_HOME, null,
                     "So the phone opens on Herbarium, every time: after pressing Home, after a restart, always.",
-                    "Make Herbarium the home screen", "Herbarium is the home screen"); break;
+                    "Let Herbarium open first", "Herbarium opens first"); break;
             case "calls": itemCalls(col); break;
             case "screen": itemScreen(col); break;
             case "people": itemPeople(col); break;
@@ -340,10 +340,10 @@ public class SetupActivity extends Activity {
     private void itemUnlock(LinearLayout col) {
         title(col, "Unlock");
         if (!restricted()) { tick(col, "Herbarium's switches are unlocked"); return; }
-        say(col, "Android is careful with apps from a download link, so it keeps Herbarium's main switch locked until you say so. Three quick steps.");
+        say(col, "The phone is careful with apps from a download link, so it keeps Herbarium's main switch locked until you say so. Three quick steps.");
         int at = p.getInt("unlockAt", 0);           // how far they've got
         TextView one = step(col, "1. Try the switch", at == 0, v -> { p.edit().putInt("unlockAt", Math.max(1, p.getInt("unlockAt", 0))).apply(); Guard.allow(this, "settings"); openGuardSwitch(); });
-        small(col, "In Android's list, tap Herbarium. Android says \u201cRestricted setting\u201d: that's expected. Tap OK, then come back here.");
+        small(col, "In the phone's list, tap Herbarium. The phone says \u201cRestricted setting\u201d: that's expected. Tap OK, then come back here.");
         step(col, "2. Allow it", at == 1, v -> { p.edit().putInt("unlockAt", Math.max(2, p.getInt("unlockAt", 0))).apply(); Notes.openAppInfo(this); });
         small(col, "Tap \u22ee at the top right, then \u201cAllow restricted settings\u201d (confirm with the phone's PIN if it asks). Then come back.");
         step(col, "3. Turn on Herbarium", at >= 2, v -> { Guard.allow(this, "settings"); openGuardSwitch(); });
@@ -428,13 +428,13 @@ public class SetupActivity extends Activity {
             if (pass != null) Guard.allow(this, pass);
             startActivityForResult(rm.createRequestRoleIntent(role), RoleManager.ROLE_HOME.equals(role) ? HOME_REQUEST : 1);
         }), Ui.wide(t.sdp(18)));
-        small(col, "Android asks to confirm: choose Herbarium, then Set as default.");
+        small(col, "The phone asks to confirm: choose Herbarium, then Set as default.");
     }
 
     private void itemCalls(LinearLayout col) {
         title(col, "Calls");
         say(col, care() ? "Herbarium becomes the phone's calling app: a big Answer, a big Hang up, the caller's name in large letters. "
-                + "Only people in the contacts (and numbers you add) ring; other callers are quietly turned away. Missed calls wait on the home screen until they're returned."
+                + "Only people in the contacts (and numbers you add) ring; other callers are quietly turned away. Missed calls wait on Home until they're returned."
                 : "Herbarium becomes the phone's calling app, with its own calm call screen, and only people you know ring.");
         RoleManager rm = getSystemService(RoleManager.class);
         boolean dialer = rm != null && rm.isRoleHeld(RoleManager.ROLE_DIALER);
@@ -449,7 +449,7 @@ public class SetupActivity extends Activity {
         for (String s : need) if (!granted(this, s)) missing.add(s);
         if (missing.isEmpty()) tick(col, "Herbarium can see contacts and calls, and hear for voice typing");
         else col.addView((dialer ? Ui.primary(this, t, "Allow what Herbarium needs", null) : Ui.button(this, t, "Allow what Herbarium needs", null)), Ui.wide(t.sdp(12)));
-        if (!missing.isEmpty()) small(col, "Android asks a few short questions in a row (contacts, calls, microphone\u2026). Tap Allow on each.");
+        if (!missing.isEmpty()) small(col, "The phone asks a few short questions in a row (contacts, calls, microphone\u2026). Tap Allow on each.");
         View last = col.getChildAt(col.getChildCount() - 1);
         if (!missing.isEmpty()) Steady.tap(last, t, v -> { Guard.allow(this, "calls"); requestPermissions(missing.toArray(new String[0]), 2); });
         small(col, "Numbers that aren't in the contacts but should ring (the doctor's office, the pharmacy) can be added in Settings → Calls.");
@@ -472,14 +472,14 @@ public class SetupActivity extends Activity {
         else {
             col.addView(held ? Ui.primary(this, t, "Allow what Herbarium needs", v -> requestPermissions(missing.toArray(new String[0]), 2))
                              : Ui.button(this, t, "Allow what Herbarium needs", v -> requestPermissions(missing.toArray(new String[0]), 2)), Ui.wide(t.sdp(12)));
-            small(col, "Android asks about contacts, calls and the phone. Tap Allow on each. Without the contacts, everyone rings.");
+            small(col, "The phone asks about contacts, calls and the phone. Tap Allow on each. Without the contacts, everyone rings.");
         }
     }
 
     /** Caretaken: up to eight people as big call buttons on Home (starred in the phone's contacts). */
     private void itemPeople(LinearLayout col) {
         title(col, "Favourite people");
-        say(col, "Choose the people " + them() + " calls most. They'll be big Call buttons on the home screen, one tap each.");
+        say(col, "Choose the people " + them() + " calls most. They'll be big Call buttons on Home, one tap each.");
         if (!granted(this, Manifest.permission.READ_CONTACTS)) { small(col, "First let Herbarium see the contacts (the Calls step)."); return; }
         List<CarePages.Person> starred = CarePages.starred(this);
         java.util.Set<String> chosen = new java.util.HashSet<>();
@@ -580,8 +580,8 @@ public class SetupActivity extends Activity {
         box.setPadding(t.dp(16), t.sdp(12), t.dp(16), t.sdp(12));
         GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.sdp(14)); g.setColor(t.night ? 0x332c3870 : 0x66f3ecda); g.setStroke(t.dp(1), 0x556e5d45);
         box.setBackground(g);
-        box.addView(Ui.text(this, t, "If Android says \u201cRestricted setting\u201d", 18, t.ink, Theme.semi));
-        box.addView(Ui.text(this, t, "1. Try the switch once (Android will refuse; that's expected).\n2. Tap the button below to open Herbarium's App info.\n3. Tap \u22ee in the top corner, then \u201cAllow restricted settings\u201d.\n4. Come back and try the switch again.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(6)));
+        box.addView(Ui.text(this, t, "If the phone says \u201cRestricted setting\u201d", 18, t.ink, Theme.semi));
+        box.addView(Ui.text(this, t, "1. Try the switch once (the phone will refuse; that's expected).\n2. Tap the button below to open Herbarium's App info.\n3. Tap \u22ee in the top corner, then \u201cAllow restricted settings\u201d.\n4. Come back and try the switch again.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(6)));
         box.addView(Ui.button(this, t, "Open Herbarium's App info", v -> Notes.openAppInfo(this)), Ui.wide(t.sdp(10)));
         col.addView(box, Ui.wide(t.sdp(16)));
     }
@@ -592,7 +592,7 @@ public class SetupActivity extends Activity {
         if (Notes.enabled(this)) { tick(col, "Herbarium holds the notifications"); return; }
         col.addView(Ui.primary(this, t, "Let Herbarium hold notifications", v -> Notes.askAccess(this)), Ui.wide(t.sdp(18)));
         restrictedHelp(col);      // Android 13+ greys this switch out for apps from a download link
-        small(col, "On Android's page, switch Herbarium on.");
+        small(col, "On the phone's page, switch Herbarium on.");
         restrictedHelp(col);
     }
 
@@ -625,19 +625,19 @@ public class SetupActivity extends Activity {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null && nm.isNotificationPolicyAccessGranted()) { tick(col, "Herbarium keeps the ringer on"); return; }
         col.addView(Ui.primary(this, t, "Let Herbarium keep the ringer on", v -> { Guard.allow(this, "calls"); startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }), Ui.wide(t.sdp(18)));
-        small(col, "On Android's page, tap Herbarium, then allow it.");
+        small(col, "On the phone's page, tap Herbarium, then allow it.");
     }
 
     private void itemBattery(LinearLayout col) {
         title(col, "Always awake for calls");
-        say(col, "Android puts apps to sleep to save battery, which can delay calls, texts and the missed-call reminders. This lets Herbarium stay awake. It uses very little battery.");
+        say(col, "The phone puts apps to sleep to save battery, which can delay calls, texts and the missed-call reminders. This lets Herbarium stay awake. It uses very little battery.");
         PowerManager pm = getSystemService(PowerManager.class);
         if (pm != null && pm.isIgnoringBatteryOptimizations(getPackageName())) { tick(col, "Herbarium stays awake"); return; }
         col.addView(Ui.primary(this, t, "Let Herbarium stay awake", v -> {
             try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", getPackageName(), null))); }
             catch (Exception e) { startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
         }), Ui.wide(t.sdp(18)));
-        small(col, "Android asks to confirm: choose Allow.");
+        small(col, "The phone asks to confirm: choose Allow.");
     }
 
     private void itemKeeper(LinearLayout col) {
@@ -652,7 +652,7 @@ public class SetupActivity extends Activity {
 
     private void itemPin(LinearLayout col) {
         title(col, "A helper PIN");
-        say(col, "The settings are for helpers. With a PIN, Herbarium's settings and Android's own ask for it first, so nothing gets changed by accident. "
+        say(col, "The settings are for helpers. With a PIN, Herbarium's settings and the phone's own ask for it first, so nothing gets changed by accident. "
                 + "Choose 4 to 8 digits that " + them() + " won't guess, and keep a note of it.");
         if (Care.hasPin(this)) {
             tick(col, "The helper PIN is set");
@@ -720,7 +720,7 @@ public class SetupActivity extends Activity {
             }
             case 1: {
                 title(col, "If a call is missed");
-                say(col, "It waits on the home screen in big letters until it's returned. Tap the gold button to call back.");
+                say(col, "It waits on Home in big letters until it's returned. Tap the gold button to call back.");
                 LinearLayout card = Ui.column(this);
                 card.setPadding(t.dp(18), t.sdp(14), t.dp(18), t.sdp(14));
                 GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.sdp(18)); g.setColor(t.night ? 0x552c3870 : 0xccf3ecda); g.setStroke(t.dp(2), t.gold);
@@ -754,9 +754,9 @@ public class SetupActivity extends Activity {
         LinearLayout col = page(6, null);
         String n = p.getString("name", "").trim();
         title(col, n.isEmpty() ? "It's ready" : "Ready for " + n);
-        say(col, "Hand the phone over. The home screen shows calls to return first, then the favourite people, then Phone, Messages and People.");
-        if (Care.hasPin(this)) small(col, "To change anything later: on the home screen, touch and hold \"For helpers\" for three seconds, then type the helper PIN.");
-        col.addView(Ui.primary(this, t, n.isEmpty() ? "Open the home screen" : "Hello, " + n, v -> finishSetup()), Ui.wide(t.sdp(26)));
+        say(col, "Hand the phone over. Home shows calls to return first, then the favourite people, then Phone, Messages and People.");
+        if (Care.hasPin(this)) small(col, "To change anything later: on Home, touch and hold \"For helpers\" for three seconds, then type the helper PIN.");
+        col.addView(Ui.primary(this, t, n.isEmpty() ? "Open Home" : "Hello, " + n, v -> finishSetup()), Ui.wide(t.sdp(26)));
     }
 
     private void finishSetup() {

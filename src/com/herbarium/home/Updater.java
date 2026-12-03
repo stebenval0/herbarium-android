@@ -101,7 +101,7 @@ final class Updater {
     /**
      * Reinstall Herbarium over itself through Android's installer (the same version). Android 13+ restricts some switches
      * (accessibility, notification access) for apps that arrived as a downloaded file; an app installed through the
-     * installer isn't treated that way. Android asks the person to confirm once. Returns "" or what went wrong.
+     * installer isn't treated that way. The phone asks the person to confirm once. Returns "" or what went wrong.
      */
     static String reinstallSelf(Context c) {
         try {

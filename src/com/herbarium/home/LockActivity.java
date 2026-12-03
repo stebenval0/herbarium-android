@@ -205,7 +205,7 @@ public class LockActivity extends Activity {
 
     private void unlock() { unlock(null); }
 
-    /** Open the phone (Android asks for the fingerprint or PIN if there is one), then do `after`. */
+    /** Open the phone (The phone asks for the fingerprint or PIN if there is one), then do `after`. */
     private void unlock(Runnable after) {
         KeyguardManager km = getSystemService(KeyguardManager.class);
         if (km == null || !km.isKeyguardLocked()) { finish(); if (after != null) after.run(); return; }
