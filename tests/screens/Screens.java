@@ -12,7 +12,7 @@ import javax.imageio.ImageIO;
  *  - text that runs to the edge of the screen (a sign it is cut off),
  *  - two controls, or two pieces of text, on top of each other (neither inside the other),
  *  - a screenshot that differs from its approved golden in tests/golden/ (side-by-side image in build/screens/diff/).
- * Screens with no golden yet are listed for Steph to look at; nothing becomes a golden without that approval.
+ * Screens with no golden yet are listed for the owner to look at; nothing becomes a golden without that approval.
  *
  *   java Screens build/screens tests/golden
  */
@@ -134,7 +134,7 @@ public class Screens {
         }
         Files.writeString(new File(dir, "report.txt").toPath(), report.toString());
         System.out.print(report);
-        System.out.println("screens: " + pngs.length + " looked at, " + bad + " with problems" + (unapproved.isEmpty() ? "" : ", " + unapproved.size() + " without an approved golden (Steph to look at)"));
+        System.out.println("screens: " + pngs.length + " looked at, " + bad + " with problems" + (unapproved.isEmpty() ? "" : ", " + unapproved.size() + " without an approved golden (for the owner to look at)"));
         if (bad > 0) System.exit(1);
     }
 }

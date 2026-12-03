@@ -43,10 +43,8 @@ public class ShareActivity extends Activity {
             }
             boolean wordsSent = false;
             if (files.isEmpty() && words != null && !words.isEmpty()) {
-                android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
-                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("To the computer", words));
                 java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-                runOnUiThread(() -> Link.sendClipboard(this, done::countDown));
+                Link.sendWords(this, words, done::countDown);
                 try { done.await(30, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { /* the page closes anyway */ }
                 wordsSent = Theme.prefs(this).getBoolean("linkLastOk", false);
             }

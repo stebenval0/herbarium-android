@@ -141,7 +141,7 @@ public class HomeActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         // Herbarium stays where it was left, however long the phone was away: a page goes away only when the person
-        // moves (Steph, 2026-11-30: "I want a screen to stay up until I tell it to go away"). Pressing Home still goes Home.
+        // moves (the owner, 2026-11-30: "I want a screen to stay up until I tell it to go away"). Pressing Home still goes Home.
         ui.removeCallbacks(callCheck); ui.post(callCheck);
         if (SetupActivity.needed(this)) startActivity(new Intent(this, SetupActivity.class));   // [onboarding] an unfinished setup comes back to the front
         if (!themeKey.equals(key(themeNow()))) build();

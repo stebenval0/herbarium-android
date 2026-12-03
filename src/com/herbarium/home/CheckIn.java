@@ -28,7 +28,7 @@ final class CheckIn {
     static final String[][] ANSWERS = {{"well", "I'm well"}, {"tired", "Not so good"}, {"call", "Please call me"}};
     private static final int LATE_HOUR = 18, NOTICE = 7501;
 
-    static boolean on(Context c) { return Theme.prefs(c).getBoolean("checkIn", false); }
+    static boolean on(Context c) { return Care.on(c) && Theme.prefs(c).getBoolean("checkIn", false); }      // Caretaken only: never runs on its own after Caretaken is switched off
     static int hour(Context c) { return Theme.prefs(c).getInt("checkInHour", 10); }
 
     static void set(Context c, boolean on, int hour) {
@@ -64,25 +64,41 @@ final class CheckIn {
         new Thread(() -> { if (!Report.sms(app, words)) Problems.note("CheckIn.answer", new IllegalStateException("not sent")); }).start();
     }
 
-    /** The card on Caretaken Home, or null when there's nothing to ask. */
+    /** One line on Caretaken Home (Home never scrolls), opening the check-in page; null when there's nothing to ask. */
     static View card(Activity a, Theme t, Runnable refresh) {
         if (!waiting(a)) return null;
-        LinearLayout card = Ui.column(a);
-        card.setPadding(t.dp(18), t.dp(14), t.dp(18), t.dp(14));
-        GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.dp(18));
-        g.setColor(t.night ? 0x662c3870 : 0xccf3ecda); g.setStroke(t.dp(1.4f), t.gold);
-        card.setBackground(g);
-        card.addView(Ui.wholeWords(Ui.text(a, t, "How are you today?", 22, t.ink, Theme.semi), 14));
-        card.addView(Ui.text(a, t, "Your answer goes to your helper.", 15, t.sepia, Theme.italic), Ui.wide(t.dp(2)));
-        for (String[] o : ANSWERS) {
-            TextView b = Ui.button(a, t, o[1], v -> { answer(a, o[0]); refresh.run(); });
-            Ui.wholeWords(b, 12);
-            card.addView(b, Ui.wide(t.dp(8)));
+        TextView b = Ui.primary(a, t, "How are you today?", v -> a.startActivity(new Intent(a, Page.class)));
+        Ui.wholeWords(b, 12);
+        b.setContentDescription("How are you today? Tap to answer. It goes to your helper.");
+        return b;
+    }
+
+    /** The check-in page: three answers and Not today, and who the answer goes to. */
+    public static class Page extends Activity {
+        @Override protected void onCreate(android.os.Bundle b) {
+            super.onCreate(b);
+            Theme t = Theme.get(this);
+            Steady.Scroll sc = new Steady.Scroll(this, t);
+            sc.setBackground(Paper.quick(t));
+            LinearLayout col = Ui.column(this);
+            col.setPadding(t.dp(24), t.dp(56), t.dp(24), t.dp(40));
+            sc.addView(col, Ui.wide());
+            col.addView(Ui.centered(Ui.wholeWords(Ui.text(this, t, "How are you today?", 26, t.ink, Theme.semi), 16)));
+            col.addView(Ui.centered(Ui.text(this, t, "Your answer goes to your helper.", 17, t.sepia, Theme.italic)), Ui.wide(t.sdp(6)));
+            for (String[] o : ANSWERS) {
+                TextView x = Ui.button(this, t, o[1], v -> { answer(this, o[0]); finish(); });
+                Ui.wholeWords(x, 14);
+                col.addView(x, Ui.wide(t.sdp(14)));
+            }
+            TextView skip = Ui.button(this, t, "Not today", v -> { answer(this, "skip"); finish(); });
+            skip.setTextColor(t.sepia); Ui.wholeWords(skip, 14);
+            col.addView(skip, Ui.wide(t.sdp(22)));
+            TextView later = Ui.button(this, t, "‹ Back", v -> finish());
+            col.addView(later, Ui.wide(t.sdp(22)));
+            setContentView(sc);
+            getWindow().setNavigationBarColor(t.paper2);
         }
-        TextView skip = Ui.button(a, t, "Not today", v -> { answer(a, "skip"); refresh.run(); });
-        skip.setTextColor(t.sepia); Ui.wholeWords(skip, 12);
-        card.addView(skip, Ui.wide(t.dp(8)));
-        return card;
+        @Override protected void onPause() { super.onPause(); sendBroadcast(new Intent(Missed.CHANGED).setPackage(getPackageName())); }   // Home redraws
     }
 
     /** The next ask (at the chosen hour) or the evening "no answer", whichever comes first. */
@@ -110,6 +126,7 @@ final class CheckIn {
     public static class Due extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             Context app = c.getApplicationContext();
+            if (!on(app)) return;            // switched off (or Caretaken off): no more asks, and no alarm set again
             int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
             android.content.SharedPreferences p = Theme.prefs(app);
             if (h >= LATE_HOUR) {
@@ -127,7 +144,7 @@ final class CheckIn {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return;
         nm.createNotificationChannel(new NotificationChannel("checkin", "Daily check-in", NotificationManager.IMPORTANCE_DEFAULT));
-        PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, Page.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         nm.notify(NOTICE, new android.app.Notification.Builder(c, "checkin").setSmallIcon(R.drawable.ic_herbarium)
                 .setContentTitle("How are you today?").setContentText("Tap to answer. It goes to your helper.").setContentIntent(open).setAutoCancel(true).build());
     }

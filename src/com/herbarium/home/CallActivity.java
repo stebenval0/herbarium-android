@@ -104,7 +104,7 @@ public class CallActivity extends Activity {
         Call call = InCall.current();
         if (call == null) {
             earOff();
-            // a call that was talked on gets a page that stays until the person is done with it (Steph, 2026-11-30:
+            // a call that was talked on gets a page that stays until the person is done with it (the owner, 2026-11-30:
             // "I want a screen to stay up until I tell it to go away"); one that never connected just goes, as before
             if (afterName != null && (afterTalked > 0 || afterOutgoing)) { showAfter(); return; }
             // the call is over: if the phone is still locked, Herbarium's lock screen comes back, not Android's

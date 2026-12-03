@@ -40,14 +40,17 @@ final class People {
                 byContact.put(id, p);
             }
         } catch (Exception x) { Problems.note("People.all", x); }
-        for (Person p : byContact.values()) {
-            try (Cursor cur = c.getContentResolver().query(Data.CONTENT_URI, new String[]{Data._ID},
-                    Data.CONTACT_ID + "=? AND " + Data.MIMETYPE + "=?", new String[]{String.valueOf(p.contact), StructuredName.CONTENT_ITEM_TYPE}, null)) {
-                if (cur != null && cur.moveToFirst()) p.nameRow = cur.getLong(0);
-            } catch (Exception x) { Problems.note("People.all", x); }
-            out.add(p);
-        }
+        out.addAll(byContact.values());
         return out;
+    }
+
+    /** The row holding a person's name (looked up only when it's about to change). */
+    private static long nameRow(Context c, long contact) {
+        try (Cursor cur = c.getContentResolver().query(Data.CONTENT_URI, new String[]{Data._ID},
+                Data.CONTACT_ID + "=? AND " + Data.MIMETYPE + "=?", new String[]{String.valueOf(contact), StructuredName.CONTENT_ITEM_TYPE}, null)) {
+            if (cur != null && cur.moveToFirst()) return cur.getLong(0);
+        } catch (Exception x) { Problems.note("People.nameRow", x); }
+        return 0;
     }
 
     /** A new person on the phone. Returns "" when saved, else what went wrong in plain words. */
@@ -72,6 +75,7 @@ final class People {
         String err = check(name, number);
         if (!err.isEmpty()) return err;
         try {
+            if (p.nameRow == 0) p.nameRow = nameRow(c, p.contact);
             if (p.nameRow > 0 && !name.trim().equals(p.name)) {
                 ContentValues v = new ContentValues(); v.put(StructuredName.DISPLAY_NAME, name.trim());
                 v.putNull(StructuredName.GIVEN_NAME); v.putNull(StructuredName.FAMILY_NAME); v.putNull(StructuredName.MIDDLE_NAME);

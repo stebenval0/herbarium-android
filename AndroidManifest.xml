@@ -150,6 +150,7 @@
         <activity android:name=".MicActivity" android:exported="false" android:excludeFromRecents="true" android:screenOrientation="portrait"/>
         <receiver android:name=".Report$Due" android:exported="false"/>
         <receiver android:name=".CheckIn$Due" android:exported="false"/>
+        <activity android:name=".CheckIn$Page" android:exported="false" android:screenOrientation="portrait" android:excludeFromRecents="true" android:taskAffinity="com.herbarium.home.checkin"/>
         <receiver android:name=".Link$Due" android:exported="false"/>
         <receiver android:name=".Link$Stop" android:exported="false"/>
         <activity android:name=".ShareActivity" android:exported="true" android:enabled="false" android:label="The computer" android:theme="@style/Herbarium"

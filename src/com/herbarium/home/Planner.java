@@ -50,7 +50,7 @@ final class Planner {
         } catch (Exception x) { Problems.note("Planner.tomorrow", x); return null; }
     }
 
-    /** "Lab at 9:00 AM (Coates Hall). Leave by 8:30, up by 7:30, in bed by 11:30 tonight." */
+    /** "Lab at 9:00 AM (Main Hall). Leave by 8:30, up by 7:30, in bed by 11:30 tonight." */
     static String words(Plan p) {
         DateFormat f = DateFormat.getTimeInstance(DateFormat.SHORT);
         StringBuilder b = new StringBuilder();

@@ -51,7 +51,7 @@ Things Herbarium decided on purpose stay: Home never scrolls, no Recent list in 
 
 ## Open questions for the owner
 
-Answered 2026-12-03 with the suggested defaults: Messages and People, a text card is a letter; say the name, on by default in Caretaken; a page after a call with Call again and Home; ceiling 2.2x; check-in yes, off until a helper switches it on; Emergency texts the helper after the call is placed; no photos or voice notes for now; no letters under the digits; practice for helpers; confirmation for Clear them all.
+Not answered yet. Built on 2026-12-03 with these defaults, each easy to change: Messages and People, a text card is a letter; say the name, on by default in Caretaken; a page after a call with Call again and Home; ceiling 2.2x; check-in yes, off until a helper switches it on; Emergency texts the helper after the call is placed; no photos or voice notes for now; no letters under the digits; practice for helpers; confirmation for Clear them all.
 
 
 1. "Messages" or "Texts"? "People" or "Contacts"? Is a text card still a letter?

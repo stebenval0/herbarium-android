@@ -118,9 +118,13 @@ final class Link {
         ClipboardManager cm = c.getSystemService(ClipboardManager.class);
         CharSequence words = null;
         if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) words = cm.getPrimaryClip().getItemAt(0).coerceToText(c);
-        String w = words == null ? "" : words.toString();
+        sendWords(c, words == null ? "" : words.toString(), after);
+    }
+
+    /** Words for the computer's clipboard (from the share list, without touching the phone's own clipboard). */
+    static void sendWords(Context c, String w, Runnable after) {
         Context app = c.getApplicationContext();
-        net.execute(() -> { boolean ok = !w.isEmpty() && sync(app, w, null); if (after != null) h().post(() -> after.run()); Theme.prefs(app).edit().putBoolean("linkLastOk", ok).apply(); });
+        net.execute(() -> { boolean ok = !w.isEmpty() && sync(app, w, null); Theme.prefs(app).edit().putBoolean("linkLastOk", ok).commit(); if (after != null) after.run(); });
     }
 
     /** Ask the computer to do one of the things it allows by name (remote-on, remote-off, lock). */

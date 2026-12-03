@@ -171,7 +171,7 @@ public class AccessActivity extends Activity {
         col.addView(Ui.text(this, t, seen == 0 ? "Paired, but not in touch yet. The computer must be on and on the same Wi-Fi (or the phone plugged into it)."
                 : "In touch with " + name + ", " + ago(seen) + ".", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(10)));
         TextView msg = Ui.text(this, t, "", 16, t.sage, Theme.regular);
-        col.addView(Ui.primary(this, t, "Send the clipboard to the computer", v -> { msg.setText("Sending…"); Link.sendClipboard(this, () -> msg.setText(Theme.prefs(this).getBoolean("linkLastOk", false) ? "Sent." : "The computer couldn't be reached.")); }), Ui.wide(t.sdp(12)));
+        col.addView(Ui.primary(this, t, "Send the clipboard to the computer", v -> { msg.setText("Sending…"); Link.sendClipboard(this, () -> runOnUiThread(() -> msg.setText(Theme.prefs(this).getBoolean("linkLastOk", false) ? "Sent." : "The computer couldn't be reached."))); }), Ui.wide(t.sdp(12)));
         col.addView(msg, Ui.wide(t.sdp(4)));
         col.addView(Ui.text(this, t, "To send a picture or a file, share it and choose \u201cThe computer\u201d. It lands in Downloads, under From the phone.", 16, t.sepia, Theme.italic), Ui.wide(t.sdp(8)));
         boolean remote = pc != null && pc.optBoolean("remote");
@@ -347,7 +347,17 @@ public class AccessActivity extends Activity {
             return;
         }
         col.addView(personForm(null), Ui.wide(t.sdp(14)));
-        java.util.List<People.Person> all = People.all(this);
+        LinearLayout list = Ui.column(this);
+        list.addView(Ui.text(this, t, "Reading the contacts…", 16, t.sepia, Theme.italic), Ui.wide(t.sdp(14)));
+        col.addView(list, Ui.wide());
+        new Thread(() -> {
+            java.util.List<People.Person> all = People.all(this);
+            runOnUiThread(() -> { if (!isFinishing() && PEOPLE.equals(page)) fillPeople(list, all); });
+        }).start();
+    }
+
+    private void fillPeople(LinearLayout col, java.util.List<People.Person> all) {
+        col.removeAllViews();
         col.addView(Ui.heading(this, t, all.isEmpty() ? "Nobody saved yet" : "Saved"));
         for (People.Person who : all) {
             LinearLayout r = card();
@@ -406,6 +416,7 @@ public class AccessActivity extends Activity {
         if (to.isEmpty()) {
             EditText rn = field("Helper's number", InputType.TYPE_CLASS_PHONE);
             col.addView(rn, Ui.wide(t.sdp(8)));
+            col.addView(Ui.text(this, t, "This number also gets the Friday report of blocked spam, and a text whenever a new contact is saved.", 16, t.sepia, Theme.italic), Ui.wide(t.sdp(6)));
             col.addView(Ui.button(this, t, "Save the number", v -> { Report.setTo(this, rn.getText().toString()); rebuild(); }), Ui.wide(t.sdp(8)));
             return;
         }

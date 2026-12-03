@@ -83,7 +83,7 @@ public class Checks {
           same("article paragraphs", Acta.paragraphs(page).size(), 2); }
 
         { long nine = 9 * 3_600_000L;
-          Planner.Plan pl = Planner.plan("Lab", "Coates Hall", nine, 30, 60, 8f);
+          Planner.Plan pl = Planner.plan("Lab", "Main Hall", nine, 30, 60, 8f);
           same("leave before the drive", pl.leave, nine - 30 * 60_000L);
           same("up before getting ready", pl.up, nine - 90 * 60_000L);
           same("eight hours of sleep", pl.bed, nine - 90 * 60_000L - 8 * 3_600_000L);
