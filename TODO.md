@@ -64,3 +64,19 @@ Not answered yet. Built on 2026-12-03 with these defaults, each easy to change: 
 8. Letters under the dial pad digits?
 9. Practice pages later: for the person, or only the helper?
 10. Undo or confirmation for "Clear them all"?
+
+## Before releasing 0.2.3.8 (branch `next`, built 2026-12-03, not yet on any phone)
+
+- [ ] Install `next` on the moto and look at every new screen at 1.0 and 3.0, day and night (`./build.sh --screens ZY22JBNQ7K` covers Settings pages, Acta, the check-in page).
+- [ ] A fresh setup on the GrapheneOS Pixel, Caretaken, end to end.
+- [ ] Real calls: the spoken name while ringing (and a volume button stopping it), Quieter and Louder on a call, the dial pad name lookup.
+- [ ] Pull the old app's APK (`com.herbarium.phone`) and compare its reader and planner with Acta and Tomorrow before uninstalling it. The Economist sends a robot check to apps, so its stories open on its own page.
+- [ ] Pair the moto with the computer (`herbarium-link-pair`), then: summary in `herbarium-link status`, `herbarium-link text`, `clip`, `ring`, a shared file and words, remote mode and lock from Settings. If Wi-Fi can't reach the computer: `sudo ufw allow from 192.168.0.0/16 to any port 7462 proto tcp`.
+- [ ] Merge `next` into `main`, then `./publish.sh "notes" 0.2.3.8` (marks it latest and checks the update link).
+
+## The computer's side (herbarium-arch, one session at a time)
+
+- [ ] tokens.json there: take day sage #4a6d55 and the new gold-fill colours from this repo's tokens.json (the phone build prints the differences).
+- [ ] A Phone section on the dashboard from ~/.local/state/herbarium/phone.json (letters, calls to return, battery), with Text, Ring and Send clipboard.
+- [ ] Move computer/ (herbarium-link, its pairing script and unit) into herbarium-arch's installer.
+- [ ] The link polls: with the phone's screen off, a ring or text from the computer can wait about a quarter of an hour. A push channel would fix that.
