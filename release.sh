@@ -2,13 +2,14 @@
 # Make a release: bump the version, build and sign, and write dist/ ready to publish:
 #   dist/Herbarium-<version>.apk   the app people install from the download link
 #   dist/latest.json               what Herbarium reads to offer the update
-# Usage: ./release.sh "What's new, in one sentence" [version, e.g. 2.3.1; default: next minor]
+# Usage: ./release.sh "What's new, in one sentence" [version, e.g. 0.2.4.0; default: last number plus one]
+# Versions follow the Herbarium line (0.2.x.y). Android decides updates by the build code alone, which always rises.
 set -e
 cd "$(dirname "$0")"
 read -r CODE NAME < VERSION
 CODE=$((CODE + 1))
-if [[ -n ${2:-} ]]; then NAME=$2                                   # an explicit version, e.g. 2.3.1
-else MAJOR=${NAME%%.*}; REST=${NAME#*.}; MINOR=${REST%%.*}; NAME="$MAJOR.$((MINOR + 1))"; fi
+if [[ -n ${2:-} ]]; then NAME=$2                                   # an explicit version, e.g. 0.2.4.0
+else NAME="${NAME%.*}.$((${NAME##*.} + 1))"; fi                     # 0.2.3.8 -> 0.2.3.9
 echo "$CODE $NAME" > VERSION
 ./build.sh
 mkdir -p dist

@@ -4,7 +4,7 @@
 #   2. builds the next version (./release.sh), signed with ~/.config/herbarium/android-signing.jks
 #   3. publishes it as a GitHub release: Herbarium-<version>.apk, latest.json (for in-app updates),
 #      and Herbarium.apk, so https://github.com/$REPO/releases/latest/download/Herbarium.apk is always the newest
-# Usage: ./publish.sh "What's new, in one sentence" [version, e.g. 2.3.1]
+# Usage: ./publish.sh "What's new, in one sentence" [version, e.g. 0.2.3.8]
 set -e
 cd "$(dirname "$0")"
 REPO=stebenval0/herbarium-android
