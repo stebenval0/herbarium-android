@@ -89,6 +89,12 @@ public class Checks {
           same("eight hours of sleep", pl.bed, nine - 90 * 60_000L - 8 * 3_600_000L);
           same("no place, no leaving time", Planner.plan("Call", "", nine, 30, 60, 8f).leave, 0L); }
 
+        { byte[] d = new byte[32]; d[0] = (byte) 0xab; d[31] = 1;
+          String hex = "ab" + "00".repeat(30) + "01";
+          check("the paired computer's certificate matches", Link.matches(hex, d));
+          check("another certificate doesn't", !Link.matches("cd" + hex.substring(2), d));
+          check("no pin, no trust", !Link.matches("", d)); }
+
         // ---- words people read
         same("numbers in words", Summary.number(7), "seven");
         same("teens", Summary.number(11), "eleven");

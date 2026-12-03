@@ -44,13 +44,17 @@ final class Ui {
      * and filled, and only "Yes, …" does it. Nothing happens by accident.
      */
     static View confirming(Context c, Theme t, String label, String yes, Runnable act) {
+        return confirming(c, t, label, "Clear every notice? This can't be undone.", "Keep them", yes, act);
+    }
+
+    static View confirming(Context c, Theme t, String label, String question, String keepLabel, String yes, Runnable act) {
         LinearLayout box = column(c);
         TextView[] first = new TextView[1];
         first[0] = button(c, t, label, v -> {
             box.removeAllViews();
-            TextView keep = primary(c, t, "Keep them", x -> { box.removeAllViews(); box.addView(first[0], wide()); });
+            TextView keep = primary(c, t, keepLabel, x -> { box.removeAllViews(); box.addView(first[0], wide()); });
             TextView sure = button(c, t, yes, x -> act.run());
-            box.addView(text(c, t, "Clear every notice? This can't be undone.", 17, t.sepia, Theme.regular), wide());
+            box.addView(text(c, t, question, 17, t.sepia, Theme.regular), wide());
             box.addView(pair(c, t, keep, sure), wide(t.sdp(8)));
         });
         box.addView(first[0], wide());

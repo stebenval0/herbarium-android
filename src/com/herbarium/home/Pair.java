@@ -12,6 +12,13 @@ import android.content.Intent;
  */
 public class Pair extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
+        if (i.hasExtra("linkKey")) {        // herbarium-link-pair: the computer's address, the shared key and its certificate's fingerprint
+            String pin = i.getStringExtra("linkPin");
+            if (pin == null || !pin.matches("[0-9a-fA-F]{64}")) { setResultData("link: bad pin"); return; }
+            Link.pair(c, i.getStringExtra("linkHost"), i.getIntExtra("linkPort", 7462), i.getStringExtra("linkKey"), pin);
+            setResultData("linked"); return;
+        }
+        if (i.getBooleanExtra("linkRing", false)) { Link.ring(c); setResultData("ringing"); return; }      // testing
         if (i.getBooleanExtra("shade", false)) { Guard.openShade(); setResultData("shade"); return; }   // for testing over adb
         if (i.hasExtra("ear")) { Theme.prefs(c).edit().putString("ear", i.getStringExtra("ear")).apply(); setResultData("ear"); return; }   // "own" or "auto"
         if (i.hasExtra("smsIn")) {          // testing, nothing sent: "number|words" filed as a text that just arrived (adb only)

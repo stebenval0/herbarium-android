@@ -26,10 +26,10 @@ public class Guard extends AccessibilityService {
             // the phone locks a moment after the screen goes off; show Herbarium's face so it's ready when it comes back on
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction()) || android.media.AudioManager.RINGER_MODE_CHANGED_ACTION.equals(i.getAction())) {
                 Care.keepRinging(Guard.this);                // Caretaken: calls must be heard
-                if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { new Thread(() -> Missed.notifyWaiting(Guard.this)).start(); Updater.dailyCheck(Guard.this); }
+                if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { new Thread(() -> Missed.notifyWaiting(Guard.this)).start(); Updater.dailyCheck(Guard.this); Link.screen(Guard.this, true); }
                 if (!Intent.ACTION_SCREEN_ON.equals(i.getAction())) return;
             }
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { if (recents != null) recents.hide(); if (shade != null) shade.hideNow(); }   // nothing left over the call screen or the lock
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { if (recents != null) recents.hide(); if (shade != null) shade.hideNow(); Link.screen(Guard.this, false); }   // nothing left over the call screen or the lock
             long wait = Intent.ACTION_SCREEN_OFF.equals(i.getAction()) ? 600 : 0;
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> LockActivity.show(Guard.this), wait);
         }

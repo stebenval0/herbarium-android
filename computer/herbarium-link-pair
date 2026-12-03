@@ -1,0 +1,14 @@
+#!/bin/bash
+# Pair the phone plugged in over USB with this computer's Herbarium Link: it gets the computer's address, the shared
+# key and the fingerprint of the computer's certificate (so it talks to this computer and no other). Run once.
+set -e
+command -v adb >/dev/null || { echo "adb isn't installed (sudo pacman -S android-tools)"; exit 1; }
+dev=$(adb devices | awk 'NR>1 && $2=="device"{print $1; exit}')
+[[ -n $dev ]] || { echo "No phone found. Plug it in, unlock it and allow USB debugging."; exit 1; }
+read -r key pin port <<<"$(herbarium-link pairing)"
+host=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')
+adb -s "$dev" reverse tcp:$port tcp:$port >/dev/null     # over the cable too, while it's plugged in
+out=$(adb -s "$dev" shell am broadcast -n com.herbarium.home/.Pair --es linkHost "$host" --ei linkPort "$port" --es linkKey "$key" --es linkPin "$pin" | tr -d '\r')
+echo "$out" | grep -q 'data="linked' || { echo "The phone didn't take it: $out"; exit 1; }
+echo "Paired: the phone talks to $(hostname) at $host:$port."
+echo "If the phone can't reach it over Wi-Fi, let the port through the firewall once:  sudo ufw allow from 192.168.0.0/16 to any port $port proto tcp"

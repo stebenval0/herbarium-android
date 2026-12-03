@@ -111,6 +111,7 @@ public class AccessActivity extends Activity {
             case CARE: carePage(col, p); break;
             case NOTES: notesPage(col, p); break;
             case PROTECTION: protectionPage(col, p); break;
+            case COMPUTER: computerPage(col); break;
             default: herbariumSection(col);
         }
         finishBuild();
@@ -119,7 +120,7 @@ public class AccessActivity extends Activity {
     // ---------------- the pages (the first page is a short list of sentences, each opening one of these)
 
     static final String TEXT = "Text, touch and typing", CALLS = "Calls", MESSAGES = "Messages", PEOPLE = "People", CARE = "Caretaken",
-            NOTES = "Notifications and lock screen", PROTECTION = "Protection", ABOUT = "Updates and help";
+            NOTES = "Notifications and lock screen", PROTECTION = "Protection", COMPUTER = "The computer", ABOUT = "Updates and help";
     private String page;
 
     @Override public void onBackPressed() { if (page != null && !Care.callsOnly(this)) { page = null; scrollY = 0; build(); } else super.onBackPressed(); }
@@ -142,8 +143,42 @@ public class AccessActivity extends Activity {
         boolean guardOn = State.guardOn(this), adminOn = State.adminOn(this), vpnOk = android.net.VpnService.prepare(this) == null;
         row(col, PROTECTION, State.token(this).isEmpty() ? "Not paired with a computer." : (guardOn && adminOn && vpnOk ? "Guard, filter and lock are on." : null),
                 !State.token(this).isEmpty() && !(guardOn && adminOn && vpnOk) ? "Part of the protection is off." : null);
+        if (!Care.on(this)) {
+            org.json.JSONObject pc = Link.computer(this);
+            long seen = Link.lastSeen(this);
+            row(col, COMPUTER, Link.paired(this) ? (seen == 0 ? "Paired; not in touch yet." : "In touch with " + (pc == null ? "the computer" : pc.optString("name", "the computer")) + " " + ago(seen) + ".") : null,
+                    Link.paired(this) ? null : "Not paired. Plug the phone into the computer and run herbarium-link-pair there.");
+        }
         int problems = Problems.count();
         row(col, ABOUT, "Version " + version() + (problems == 0 ? "." : ". " + Summary.capital(Summary.count(problems, "problem")) + " noticed."), null);
+    }
+
+    private static String ago(long at) {
+        long m = (System.currentTimeMillis() - at) / 60000;
+        return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? (m / 60) + " h ago" : "days ago";
+    }
+
+    /** The computer this phone is linked with: how it stands, its remote mode, the clipboard, unpairing. */
+    private void computerPage(LinearLayout col) {
+        if (!Link.paired(this)) {
+            col.addView(Ui.text(this, t, "The phone and the computer can work as one: the computer shows the phone's letters and calls to return, "
+                    + "sends texts through the phone, and the two share a clipboard and files. To pair, plug the phone into the computer and run herbarium-link-pair there.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(10)));
+            return;
+        }
+        org.json.JSONObject pc = Link.computer(this);
+        long seen = Link.lastSeen(this);
+        String name = pc == null ? "the computer" : pc.optString("name", "the computer");
+        col.addView(Ui.text(this, t, seen == 0 ? "Paired, but not in touch yet. The computer must be on and on the same Wi-Fi (or the phone plugged into it)."
+                : "In touch with " + name + ", " + ago(seen) + ".", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(10)));
+        TextView msg = Ui.text(this, t, "", 16, t.sage, Theme.regular);
+        col.addView(Ui.primary(this, t, "Send the clipboard to the computer", v -> { msg.setText("Sending…"); Link.sendClipboard(this, () -> msg.setText(Theme.prefs(this).getBoolean("linkLastOk", false) ? "Sent." : "The computer couldn't be reached.")); }), Ui.wide(t.sdp(12)));
+        col.addView(msg, Ui.wide(t.sdp(4)));
+        col.addView(Ui.text(this, t, "To send a picture or a file, share it and choose \u201cThe computer\u201d. It lands in Downloads, under From the phone.", 16, t.sepia, Theme.italic), Ui.wide(t.sdp(8)));
+        boolean remote = pc != null && pc.optBoolean("remote");
+        col.addView(Ui.toggle(this, t, "Remote mode", "Keeps the computer awake and reachable from Claude on the phone. " + (remote ? "On." : "Off."), remote,
+                v -> { msg.setText("Asking the computer…"); Link.ask(this, remote ? "remote-off" : "remote-on", this::rebuild); }), Ui.wide(t.sdp(14)));
+        col.addView(Ui.button(this, t, "Lock the computer", v -> { msg.setText("Asking the computer…"); Link.ask(this, "lock", () -> msg.setText("Asked.")); }), Ui.wide(t.sdp(10)));
+        col.addView(Ui.confirming(this, t, "Unpair", "Stop working with the computer? Pairing again needs the cable.", "Stay paired", "Unpair", () -> { Link.unpair(this); rebuild(); }), Ui.wide(t.sdp(22)));
     }
 
     private String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; } }

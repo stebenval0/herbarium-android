@@ -109,7 +109,7 @@ final class Missed {
         try { o.put(Calls.norm(number), System.currentTimeMillis()); } catch (Exception x) { Problems.note("Missed.aside", x); }
         Theme.prefs(c).edit().putString("missedAside", o.toString()).apply();
         notifyWaiting(c);
-        c.sendBroadcast(new Intent(CHANGED).setPackage(c.getPackageName()));
+        c.sendBroadcast(new Intent(CHANGED).setPackage(c.getPackageName())); Link.soon(c);
     }
 
     /** Ring them back straight away (or open the dial pad with their number, if Herbarium may not place calls). */
@@ -175,7 +175,7 @@ final class Missed {
                 try {
                     if (Care.on(c)) notifyWaiting(c);
                     else notifyQuiet(c);
-                    c.sendBroadcast(new Intent(CHANGED).setPackage(c.getPackageName()));
+                    c.sendBroadcast(new Intent(CHANGED).setPackage(c.getPackageName())); Link.soon(c);
                 } finally { r.finish(); }
             }).start();
         }

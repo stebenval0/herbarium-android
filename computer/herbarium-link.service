@@ -1,0 +1,11 @@
+[Unit]
+Description=Herbarium Link: the phone and this computer as one system
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/herbarium-link serve
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

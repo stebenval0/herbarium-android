@@ -92,6 +92,7 @@ public class Notes extends NotificationListenerService {
             Theme.prefs(app).edit().putString("notes2", a.toString()).apply();
         }, 500);
         c.sendBroadcast(new Intent(CHANGED).setPackage(c.getPackageName()));
+        Link.soon(c);             // the computer hears about it too, a moment later
     }
     static synchronized void dismiss(Context c, String key) {
         if (key.startsWith(MISSED)) { Missed.aside(c, key.substring(MISSED.length())); return; }   // a missed call: put aside until they ring again
