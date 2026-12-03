@@ -52,6 +52,7 @@ final class Link {
     private static Handler h() { if (h == null) h = new Handler(Looper.getMainLooper()); return h; }
     private static final Runnable[] soon = new Runnable[1];
     private static boolean screenLoop;
+    private static Runnable loop;          // the one while-the-screen-is-on loop (a new screen-on replaces it)
     private static MediaPlayer ringing;
 
     static boolean paired(Context c) { return !Theme.prefs(c).getString("linkKey", "").isEmpty(); }
@@ -85,8 +86,9 @@ final class Link {
         if (!paired(c) || Care.on(c)) return;
         Context app = c.getApplicationContext();
         screenLoop = on;
+        if (loop != null) h().removeCallbacks(loop);
         if (on) {
-            Runnable loop = new Runnable() { @Override public void run() {
+            loop = new Runnable() { @Override public void run() {
                 if (!screenLoop) return;
                 net.execute(() -> sync(app, null, null));
                 h().postDelayed(this, 60_000);
