@@ -45,6 +45,14 @@ public class Checks {
         same("the evening report, more", Report.text(3, 5), "Herbarium Report: 3 blocked spam calls, 5 spam messages; ur welcome <3");
         check("the same person, written two ways", Calls.norm("225.555.0100").equals(Calls.norm("+12255550100")));
 
+        // ---- undo after Done / Not now: exactly what was there comes back
+        { java.util.Map<String, Long> m = new java.util.HashMap<>(); m.put("2255550100", 5L); m.put("8", 4L);
+          Undo.restore(m, "2255550100", null);
+          check("undo takes out a key that wasn't there before", !m.containsKey("2255550100"));
+          same("undo leaves other cards alone", m.get("8"), 4L);
+          Undo.restore(m, "8", 3L);
+          same("undo puts back the older value", m.get("8"), 3L); }
+
         // ---- words people read
         same("numbers in words", Summary.number(7), "seven");
         same("teens", Summary.number(11), "eleven");

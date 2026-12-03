@@ -151,6 +151,8 @@ public class HomeActivity extends Activity {
         ui.removeCallbacks(tick); ui.post(tick);
         if (Weather.stale(this)) bg.execute(() -> { if (Weather.refresh(this)) ui.post(() -> { updateWeather(); if (!themeKey.equals(key(themeNow()))) build(); }); });
     }
+    // leaving Home is the person's next action: the Undo line from "Done" or "Not now" goes with it
+    @Override protected void onStop() { if (Undo.last != null) { Undo.forget(); renderCare(); } super.onStop(); }
     @Override protected void onPause() { ui.removeCallbacks(callCheck); ui.removeCallbacks(tick); try { getContentResolver().unregisterContentObserver(callLog); } catch (Exception ignored) { /* it was not registered */ } super.onPause(); }
 
     /** Caretaken mode: a missed call or a call back changes Home at once. */

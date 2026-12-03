@@ -45,6 +45,8 @@ final class CarePages {
             box.addView(warning(a, t, "Airplane mode is on. Calls can't come in.", "Ask a helper to turn it off."), Ui.wide(t.sdp(10)));
         if (Guard.instance == null)
             box.addView(warning(a, t, "Ask a helper: Herbarium's protection is off.", "Settings → Accessibility → Herbarium: switch it off and on again."), Ui.wide(t.sdp(10)));
+        View undo = Undo.bar(a, t, refresh);
+        if (undo != null) box.addView(undo, Ui.wide(t.sdp(8)));
         if (!waiting.isEmpty()) {
             if (!t.large()) box.addView(Ui.heading(a, t, waiting.size() == 1 ? "Someone called you" : "People who called you"));   // (the card says it)
             // big text: the newest call to return in full, the others counted (all of them are on the Calls page)
@@ -116,6 +118,8 @@ final class CarePages {
         if (Guard.instance == null)
             box.addView(big(Ui.centered(Ui.text(a, t, "Ask a helper: protection is off.", 15, warn, Theme.semi)), t, 15), Ui.wide(t.dp(4)));
 
+        View undo = Undo.bar(a, t, refresh);
+        if (undo != null) box.addView(undo, Ui.wide(t.dp(6)));
         // the letters: calls to return and texts waiting for him, newest first
         List<Object> feed = new ArrayList<>();
         int ci = 0, ti = 0;
@@ -239,7 +243,7 @@ final class CarePages {
         card.addView(oneLine(big(Ui.text(a, t, m.name, 21, t.ink, Theme.semi), t, 21), t), Ui.wide(t.dp(2)));
         TextView call = big(Ui.primary(a, t, "Call back", v -> Missed.callBack(a, m.number)), t, 18);
         call.setContentDescription("Call " + m.name + " back");
-        TextView done = big(Ui.button(a, t, "Done", v -> { Missed.aside(a, m.number); refresh.run(); }), t, 18);
+        TextView done = big(Ui.button(a, t, "Done", v -> { Undo.before(a, Undo.CALLS, Calls.norm(m.number), Missed.first(m.name) + "'s call"); Missed.aside(a, m.number); refresh.run(); }), t, 18);
         done.setContentDescription("Done with " + m.name + "'s call");
         card.addView(twoToOne(a, t, call, done), Ui.wide(t.dp(8)));
         return card;
@@ -258,7 +262,7 @@ final class CarePages {
         TextView reply = big(Ui.primary(a, t, "Reply", x -> a.startActivity(new Intent(a, ThreadActivity.class).putExtra("thread", v.thread)
                 .putExtra("to", v.addresses.toArray(new String[0])).putExtra("type", true))), t, 18);
         reply.setContentDescription("Reply to " + v.name);
-        TextView done = big(Ui.button(a, t, "Done", x -> { HomePages.putAway(a, v.thread, v.date); refresh.run(); }), t, 18);
+        TextView done = big(Ui.button(a, t, "Done", x -> { Undo.before(a, Undo.TEXTS, String.valueOf(v.thread), Missed.first(v.name) + "'s letter"); HomePages.putAway(a, v.thread, v.date); refresh.run(); }), t, 18);
         done.setContentDescription("Done with " + v.name + "'s letter, no reply needed");
         card.addView(twoToOne(a, t, reply, done), Ui.wide(t.dp(8)));
         return card;
@@ -325,7 +329,7 @@ final class CarePages {
         call.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, t.btn(22));
         call.setMinHeight(Math.round(t.dp(84) * (1 + (t.scale - 1) * .35f)));
         call.setContentDescription("Call " + m.name + " back");
-        TextView later = Ui.button(a, t, "Not now", v -> { Missed.aside(a, m.number); refresh.run(); });
+        TextView later = Ui.button(a, t, "Not now", v -> { Undo.before(a, Undo.CALLS, Calls.norm(m.number), Missed.first(m.name) + "'s call"); Missed.aside(a, m.number); refresh.run(); });
         if (t.large()) {          // side by side: the call back wide, "Not now" narrow
             LinearLayout r = Ui.row(a);
             LinearLayout.LayoutParams cw = Ui.weight(); cw.weight = 2; cw.rightMargin = t.dp(8);
