@@ -81,7 +81,8 @@ final class Apps {
             out.add(new App(c.getPackageName(), DialActivity.class.getName(), "Phone"));
             for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_DIAL), 0)) replaced.add(r.activityInfo.packageName);
         }
-        out.add(new App(c.getPackageName(), ActaActivity.class.getName(), "Acta Diurna"));     // the day's papers, read in Herbarium
+        out.add(new App(c.getPackageName(), ActaActivity.class.getName(), "Acta Diurna"));
+        out.add(new App(c.getPackageName(), EncyclopediaActivity.class.getName(), "Encyclopedia"));   // Wikipedia's articles, read in Herbarium     // the day's papers, read in Herbarium
         if (android.os.Build.VERSION.SDK_INT >= 31) out.add(new App(c.getPackageName(), TvActivity.class.getName(), "Television"));   // (its Bluetooth permissions are Android 12+)   // Bluetooth: works when the Wi-Fi doesn't
         replaced.remove(c.getPackageName());
         replaced.remove("com.google.android.contacts"); replaced.remove("com.android.contacts");   // Contacts also dials; keep it
@@ -112,7 +113,7 @@ final class Apps {
         String dialer = defaultDialer(c), sms = Telephony.Sms.getDefaultSmsPackage(c);
         Map<String, String> fallback = new HashMap<>();
         for (App a : apps) if (!place.containsKey(a.key()))
-            fallback.put(a.key(), TvActivity.class.getName().equals(a.act) || ActaActivity.class.getName().equals(a.act) ? "Reading & TV" : guess(c, a, dialer, sms));
+            fallback.put(a.key(), TvActivity.class.getName().equals(a.act) || ActaActivity.class.getName().equals(a.act) || EncyclopediaActivity.class.getName().equals(a.act) ? "Reading & TV" : guess(c, a, dialer, sms));
         List<Chapter> out = new ArrayList<>();
         for (Map.Entry<String, List<String>> e : layout(keys, place, hidden, HIDDEN, fallback).entrySet()) {
             Chapter ch = new Chapter(e.getKey());
@@ -183,8 +184,9 @@ final class Apps {
 
     /** Apps the person has hidden, or kept on Home, that are no longer on the phone: forgotten (from Settings, with every app read). */
     static void forgetGone(Context c, List<App> all) {
-        Set<String> there = new HashSet<>();
-        for (App a : all) there.add(a.key());
+        Set<String> there = new HashSet<>(), pkgs = new HashSet<>();
+        for (App a : all) { there.add(a.key()); pkgs.add(a.pkg); }
+        for (String k : favourites(c)) if (k.startsWith(Daily.SHORTCUT) && pkgs.contains(Daily.pkgOf(k))) there.add(k);   // an app's shortcut: kept while the app is
         List<String> favs = favourites(c); Set<String> hid = hidden(c);
         if (favs.removeIf(k -> !there.contains(k))) setFavourites(c, favs);
         if (hid.removeIf(k -> !there.contains(k))) { Theme.prefs(c).edit().putStringSet("hiddenApps", hid).apply(); changes++; }
@@ -276,6 +278,7 @@ final class Apps {
 
     /** Open an app; from a row on screen, it grows out of that row (as Android's own launchers do). */
     static void launch(Context c, App a, android.view.View from) {
+        Daily.counted(c, a.key());          // which apps are used most (kept on the phone, for "Often opened")
         Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 .setClassName(a.pkg, a.act).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         android.os.Bundle opts = null;

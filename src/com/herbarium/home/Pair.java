@@ -132,7 +132,7 @@ public class Pair extends BroadcastReceiver {
         if (i.hasExtra("open")) {           // testing (tests/screens.sh): open a screen that isn't exported, by name
             String which = i.getStringExtra("open");
             Class<?> k = "settings".equals(which) || (which != null && which.startsWith("settings:")) ? AccessActivity.class
-                    : "acta".equals(which) ? ActaActivity.class : "checkin".equals(which) ? CheckIn.Page.class : null;
+                    : "acta".equals(which) ? ActaActivity.class : "encyclopedia".equals(which) ? EncyclopediaActivity.class : "checkin".equals(which) ? CheckIn.Page.class : null;
             if (k == null) { setResultData("open: unknown screen"); return; }
             android.content.Intent go = new android.content.Intent(c, k).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
             if (which.startsWith("settings:")) {      // one of the Settings pages, by its title ("settings:Home and look|Money": one chapter being arranged)

@@ -247,6 +247,32 @@ public class Checks {
             check("another name has a steady plate", Apps.plateIndex("School") == Apps.plateIndex("School") && Apps.plateIndex("School") >= 11);
             same("Herbarium's own screens are told apart", Apps.key(Apps.SELF, "x.Acta") + " " + Apps.key("org.x", "x.Main"), Apps.SELF + "/x.Acta org.x");
         }
+        // ---- the apps used most: a score that grows with each opening and halves each week unused
+        {
+            check("one more opening, same day", Math.abs(Daily.bump(2, 100, 100) - 3) < 1e-9);
+            check("a week unused halves it", Math.abs(Daily.decayed(4, 100, 107) - 2) < 1e-9);
+            java.util.Map<String, double[]> m = new java.util.HashMap<>();
+            m.put("maps", new double[]{6, 100}); m.put("music", new double[]{9, 100}); m.put("once", new double[]{1, 100}); m.put("old", new double[]{8, 60});
+            same("the most used first, rarely used and long unused left out", String.join(",", Daily.top(m, 100, new java.util.HashSet<>(), 5)), "music,maps");
+            same("what's already on Home is skipped", String.join(",", Daily.top(m, 100, java.util.Collections.singleton("music"), 5)), "maps");
+            java.util.Map<String, double[]> back = Daily.parse(Daily.write(m, 100));
+            check("saved and read back", back.containsKey("maps") && Math.abs(back.get("maps")[0] - 6) < 1e-6 && (long) back.get("maps")[1] == 100);
+            check("long unused is forgotten when saved", !back.containsKey("old") || Daily.decayed(back.get("old")[0], (long) back.get("old")[1], 100) >= .05);
+            check("a damaged line is dropped", Daily.parse("x=abc@1\n=2@3\ny=1.5@9").size() == 1);
+            check("Herbarium's own screens count by screen", Daily.parse(Daily.write(java.util.Collections.singletonMap(Apps.SELF + "/a.B", new double[]{2, 5}), 5)).containsKey(Apps.SELF + "/a.B"));
+            same("a kept shortcut's app", Daily.pkgOf("s:com.google.android.apps.maps/home"), "com.google.android.apps.maps");
+            same("an app's own key is its package", Daily.pkgOf("org.wikipedia"), "org.wikipedia");
+            check("directions are a live line", Daily.liveWorthy("x.y", "navigation") && Daily.liveWorthy("me.lyft.android", ""));
+            check("a music app's ongoing notice isn't", !Daily.liveWorthy("com.google.android.apps.youtube.music", "transport"));
+        }
+        // ---- the encyclopedia's articles as headings and paragraphs
+        {
+            String ex = "Magnolia is a genus.\nIt is old.\n\n== Description ==\nLarge flowers.\n== Taxonomy ==\n=== History ===\n==== Early ====\nPlumier named it.\n=== Empty ===\n== Uses ==\nGardens.\n== See also ==\nList of magnolias\n== References ==\n1. A book";
+            same("headings and paragraphs, empty sections and the lists at the end left out", Wiki.parts(ex).toString(),
+                    "[Magnolia is a genus., It is old., #2 Description, Large flowers., #2 Taxonomy, #3 History, #4 Early, Plumier named it., #2 Uses, Gardens.]");
+            check("nothing in, nothing out", Wiki.parts(null).isEmpty() && Wiki.parts("== Notes ==\nx").isEmpty());
+            check("a search is https and encoded", Wiki.searchUrl("Baton Rouge & co").startsWith("https://en.wikipedia.org/") && Wiki.searchUrl("Baton Rouge & co").endsWith("q=Baton+Rouge+%26+co"));
+        }
         // ---- the time in words
         same("on the hour", Clock.words(16, 0), "four o'clock");
         same("noon", Clock.words(12, 0), "midday");

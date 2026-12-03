@@ -63,6 +63,7 @@ for look in day night; do
       pair --es open "settings:Caretaken";                shot settings-caretaken
       pair --es open "'settings:The computer'";           shot settings-computer
       pair --es open acta;                                shot acta
+      pair --es open encyclopedia;                        shot encyclopedia
       pair --es open checkin;                             shot checkin
       open -n $PKG/.SetupActivity --ez list true;         shot setup
       $A shell input keyevent KEYCODE_HOME

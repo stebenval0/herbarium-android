@@ -85,6 +85,18 @@ Chosen by a three-way debate (the person who finds phones hard, the owner as a d
 - [ ] Under the clock, "The time in words": "Ten past four, Tuesday afternoon", shortening to "Tuesday afternoon", then the short date, when it won't fit one line. Check at 3.0 and in Caretaken's big one-line header.
 - Left for later, from the debate: accent colours (setup and the Calls page teach "the gold button"), your own chapters (seals, plates and sorting assume the fixed names), a second typeface (it changes line breaks everywhere), backing up the setup (it holds the helper's settings; needs a security look), apps on Caretaken Home (its 2×2 block already fills the screen), ordering apps inside a chapter.
 
+## Your apps, in Herbarium (branch `daily`, off `look`, built 2026-12-03, not yet on any phone)
+
+The apps used every day, drawn on Herbarium's own pages (no Android widgets). Each part has a switch in Settings, Home and look; off on a Caretaken phone until a helper turns it on. Apps Clausus is holding back never show.
+
+- [ ] What's playing (Daily.Playing): YouTube Music and a podcast app on Home, the lock screen (controls only, nothing opens before unlocking) and the shade. Pause, Play, Previous, Next; the card goes when the app stops.
+- [ ] Each app's shortcuts: "More" beside an app in its chapter. Check Maps, Gmail, Discord, Claude, Keep, YouTube Music actually publish some (needs Herbarium as Home). Keep one on Home from Settings › Home and look › the chapter.
+- [ ] Answer messages here: "Reply to …" and "Mark read" on summary cards. Try Discord, Gmail, Outlook, Google Messages; each app wires these a little differently. Reply needs the note to have arrived since Herbarium last started.
+- [ ] Live lines: Maps directions, a Lyft ride, a kitchen timer. Check the line updates and goes away.
+- [ ] Opened often: after a few days, Settings › Home and look suggests the most-opened apps for Home (counted only on the phone).
+- [ ] Encyclopedia (Reading & TV, and "Look up … in the encyclopedia" under Find an app): search, read, Read it to me, the article's own page.
+- Not done, on purpose: Android widgets (their own look, ignore text size and night), reading other apps' screens.
+
 ## The computer's side (herbarium-arch, one session at a time)
 
 - [ ] tokens.json there: take day sage #4a6d55 and the new gold-fill colours from this repo's tokens.json (the phone build prints the differences).

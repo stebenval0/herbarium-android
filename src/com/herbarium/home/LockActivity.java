@@ -67,6 +67,8 @@ public class LockActivity extends Activity {
         date = Ui.wholeWords(Ui.centered(Ui.text(this, t, "", 23, t.sepia, Theme.regular)), 14);
         TextView wx = Ui.centered(Ui.caps(this, t, Weather.line(this), 15, t.sepia));
         col.addView(time, Ui.wide(t.sdp(6))); col.addView(date, Ui.wide(t.sdp(4))); col.addView(wx, Ui.wide(t.sdp(10)));
+        Daily.Playing playing = new Daily.Playing(this, t); playing.opens = false;
+        col.addView(playing, Ui.wide(t.sdp(18)));        // what's playing, with Pause and Next, before unlocking (as Android's own lock screen has)
         headline = Ui.text(this, t, "", 21, t.ink, Theme.regular);
         col.addView(headline, Ui.wide(t.sdp(34)));
         calls = Ui.column(this); th = t;

@@ -29,6 +29,43 @@ public class Notes extends NotificationListenerService {
     static volatile Notes instance;
     /** Open actions for notifications seen since the app started (they can't be saved to disk). */
     static final Map<String, PendingIntent> OPEN = new HashMap<>();
+    /** A message's own Reply and Mark as read, so they can be done from Herbarium (also held in memory only). */
+    static final Map<String, Notification.Action> REPLY = new HashMap<>(), READ = new HashMap<>();
+
+    /** An ongoing notice worth a line on Home (Daily.LiveLines): the next turn, a ride on its way, a timer. */
+    static final class Live {
+        final String key, pkg, app, title, text; final PendingIntent open; final long when;
+        Live(String key, String pkg, String app, String title, String text, PendingIntent open, long when) {
+            this.key = key; this.pkg = pkg; this.app = app; this.title = title; this.text = text; this.open = open; this.when = when;
+        }
+        String line() { return title.isEmpty() ? text : text.isEmpty() || text.equals(title) ? title : title + " \u00b7 " + text; }
+    }
+    private static final Map<String, Live> LIVE = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The live lines, newest first. */
+    static List<Live> live() { List<Live> l = new ArrayList<>(LIVE.values()); l.sort((a, b) -> Long.compare(b.when, a.when)); return l; }
+
+    static boolean canReply(Context c, Note n) { synchronized (OPEN) { return REPLY.containsKey(n.key); } }
+    static boolean canMarkRead(Note n) { synchronized (OPEN) { return READ.containsKey(n.key); } }
+
+    /** Send a reply through the app's own Reply (as typing it in the notification would). True when it went. */
+    static boolean reply(Context c, Note n, String words) {
+        Notification.Action a; synchronized (OPEN) { a = REPLY.get(n.key); }
+        if (a == null || a.getRemoteInputs() == null || words.trim().isEmpty()) return false;
+        try {
+            Intent fill = new Intent(); Bundle b = new Bundle();
+            for (android.app.RemoteInput ri : a.getRemoteInputs()) b.putCharSequence(ri.getResultKey(), words.trim());
+            android.app.RemoteInput.addResultsToIntent(a.getRemoteInputs(), fill, b);
+            a.actionIntent.send(c, 0, fill);
+            synchronized (OPEN) { REPLY.remove(n.key); }
+            return true;
+        } catch (Exception x) { Problems.note("Notes.reply", x); return false; }
+    }
+
+    /** The app's own Mark as read (so its count goes down too). */
+    static void markRead(Context c, Note n) {
+        Notification.Action a; synchronized (OPEN) { a = READ.remove(n.key); }
+        if (a != null) try { a.actionIntent.send(); } catch (Exception x) { Problems.note("Notes.markRead", x); }
+    }
 
     static final class Note {
         String key, pkg, app, title, text, category, person; long when; boolean message, call, important;
@@ -96,12 +133,14 @@ public class Notes extends NotificationListenerService {
     }
     static synchronized void dismiss(Context c, String key) {
         if (key.startsWith(MISSED)) { Missed.aside(c, key.substring(MISSED.length())); return; }   // a missed call: put aside until they ring again
-        List<Note> l = all(c); l.removeIf(n -> n.key.equals(key)); save(c, l); OPEN.remove(key);
+        List<Note> l = all(c); l.removeIf(n -> n.key.equals(key)); save(c, l);
+        synchronized (OPEN) { OPEN.remove(key); REPLY.remove(key); READ.remove(key); }
         Notes s = instance; if (s != null) try { s.cancelNotification(key); } catch (Exception x) { Problems.note("Notes.dismiss", x); }
     }
     static synchronized void clearAll(Context c) {
         if (!Care.on(c)) { Context app = c.getApplicationContext(); new Thread(() -> { for (Missed.Call m : Missed.waiting(app, true)) Missed.aside(app, m.number); }).start(); }   // (Caretaken keeps calls to return until they're returned)
-        List<Note> keep = new ArrayList<>(); save(c, keep); OPEN.clear();
+        List<Note> keep = new ArrayList<>(); save(c, keep);
+        synchronized (OPEN) { OPEN.clear(); REPLY.clear(); READ.clear(); }
         Notes s = instance; if (s != null) try { s.cancelAllNotifications(); } catch (Exception x) { Problems.note("Notes.clearAll", x); }
     }
 
@@ -153,7 +192,10 @@ public class Notes extends NotificationListenerService {
         try { a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", a.getPackageName(), null))); } catch (Exception x) { Problems.note("Notes.openAppInfo", x); }
     }
 
-    @Override public void onNotificationRemoved(StatusBarNotification s) { AlarmActivity.ended(this, s.getKey()); }
+    @Override public void onNotificationRemoved(StatusBarNotification s) {
+        AlarmActivity.ended(this, s.getKey());
+        if (LIVE.remove(s.getKey()) != null) sendBroadcast(new Intent(CHANGED).setPackage(getPackageName()));
+    }
 
     @Override public void onNotificationPosted(StatusBarNotification s) {
         if (AlarmActivity.isRinging(s)) { AlarmActivity.ringing(this, s); return; }   // an alarm ringing: Herbarium's alarm screen
@@ -167,6 +209,12 @@ public class Notes extends NotificationListenerService {
         if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;      // the "3 new messages" header; the messages come separately
         boolean ongoing = s.isOngoing() || (n.flags & Notification.FLAG_FOREGROUND_SERVICE) != 0;
         String cat = n.category == null ? "" : n.category;
+        if (ongoing && Daily.liveWorthy(s.getPackageName(), cat)) {          // the next turn, a ride on its way, a timer: one line on Home while it lasts
+            CharSequence lt = n.extras.getCharSequence(Notification.EXTRA_TITLE), lx = n.extras.getCharSequence(Notification.EXTRA_TEXT);
+            Live l = new Live(s.getKey(), s.getPackageName(), label(s.getPackageName()), str(lt), str(lx), n.contentIntent, s.getPostTime());
+            if (!l.line().isEmpty()) { LIVE.put(s.getKey(), l); sendBroadcast(new Intent(CHANGED).setPackage(getPackageName())); }
+            return;
+        }
         if (ongoing || Notification.CATEGORY_TRANSPORT.equals(cat) || Notification.CATEGORY_PROGRESS.equals(cat) || Notification.CATEGORY_SERVICE.equals(cat)) return;
         Bundle x = n.extras;
         Note note = new Note();
@@ -190,7 +238,16 @@ public class Notes extends NotificationListenerService {
         note.important = note.call || note.message || Notification.CATEGORY_ALARM.equals(cat) || Notification.CATEGORY_REMINDER.equals(cat)
                 || Notification.CATEGORY_EVENT.equals(cat) || n.priority >= Notification.PRIORITY_HIGH;
         if (note.title.isEmpty() && note.text.isEmpty()) return;
-        if (n.contentIntent != null) synchronized (OPEN) { OPEN.put(note.key, n.contentIntent); }
+        synchronized (OPEN) {
+            if (n.contentIntent != null) OPEN.put(note.key, n.contentIntent);
+            if (n.actions != null) for (Notification.Action a : n.actions) {
+                if (a == null || a.actionIntent == null) continue;
+                boolean free = false;
+                if (a.getRemoteInputs() != null) for (android.app.RemoteInput ri : a.getRemoteInputs()) free |= ri.getAllowFreeFormInput();
+                if (free) REPLY.put(note.key, a);
+                else if (a.getSemanticAction() == Notification.Action.SEMANTIC_ACTION_MARK_AS_READ) READ.put(note.key, a);
+            }
+        }
         synchronized (Notes.class) {
             List<Note> l = all(this);
             l.removeIf(o -> o.key.equals(note.key));

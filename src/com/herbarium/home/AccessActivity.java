@@ -221,10 +221,14 @@ public class AccessActivity extends Activity {
             java.util.List<Apps.App> all = Apps.all(this);
             Apps.forgetGone(this, all);
             java.util.List<Apps.Chapter> chs = Apps.chapters(this, all);
+            java.util.Map<String, android.content.pm.ShortcutInfo> kept = Daily.kept(this, Apps.favourites(this));
+            java.util.Map<String, java.util.List<android.content.pm.ShortcutInfo>> shortcuts = new java.util.HashMap<>();
+            if (which != null) for (Apps.Chapter c : chs) if (c.name.equals(which)) for (Apps.App a : c.apps)
+                if (!Apps.SELF.equals(a.pkg)) { java.util.List<android.content.pm.ShortcutInfo> l = Daily.shortcuts(this, a.pkg, 4); if (!l.isEmpty()) shortcuts.put(a.key(), l); }
             runOnUiThread(() -> {
                 if (isFinishing() || !LOOK.equals(page) || !java.util.Objects.equals(which, arranging)) return;
                 list.removeAllViews();
-                if (which != null) fillChapter(list, which, all, chs); else fillLook(list, p, all, chs);
+                if (which != null) fillChapter(list, which, all, chs, shortcuts); else fillLook(list, p, all, chs, kept);
                 final int y = scrollY; scroll.post(() -> scroll.scrollTo(0, y));
             });
         }, "look").start();
@@ -233,7 +237,7 @@ public class AccessActivity extends Activity {
         col.addView(list, Ui.wide());
     }
 
-    private void fillLook(LinearLayout col, SharedPreferences p, java.util.List<Apps.App> all, java.util.List<Apps.Chapter> chs) {
+    private void fillLook(LinearLayout col, SharedPreferences p, java.util.List<Apps.App> all, java.util.List<Apps.Chapter> chs, java.util.Map<String, android.content.pm.ShortcutInfo> kept) {
         java.util.Map<String, Apps.App> byKey = new java.util.HashMap<>();
         for (Apps.App a : all) byKey.put(a.key(), a);
         if (Care.on(this)) col.addView(Ui.text(this, t, "Caretaken Home stays as it is. The chapters, plates and apps on Home are used if Caretaken is turned off; the line under the clock and calmer motion apply now.", 16, t.sepia, Theme.italic), Ui.wide(t.sdp(8)));
@@ -243,15 +247,29 @@ public class AccessActivity extends Activity {
         int shown = 0;
         for (String k : favs) {
             Apps.App a = byKey.get(k);
-            if (a == null) continue;
+            android.content.pm.ShortcutInfo sc = kept.get(k);
+            if (a == null && sc == null) continue;
             shown++;
             LinearLayout r = card();
-            r.addView(Ui.wholeWords(Ui.text(this, t, a.label, 20, t.ink, Theme.semi), 14));
+            r.addView(Ui.wholeWords(Ui.text(this, t, a != null ? a.label : Daily.homeLabel(this, sc), 20, t.ink, Theme.semi), 14));
             r.addView(Ui.button(this, t, "Take off Home", v -> { Apps.setFavourites(this, Apps.toggle(Apps.favourites(this), k, Apps.MOST_ON_HOME)); rebuild(); }), Ui.wide(t.sdp(8)));
             col.addView(r, Ui.wide(t.sdp(10)));
         }
-        col.addView(Ui.text(this, t, shown == 0 ? "Up to four apps can sit under the clock, one tap each. Open a chapter below and choose \u201cKeep on Home\u201d."
+        col.addView(Ui.text(this, t, shown == 0 ? "Up to four apps (or an app's own shortcut, like directions home) can sit under the clock, one tap each. Open a chapter below and choose \u201cKeep on Home\u201d."
                 : "Up to four. To add one, open its chapter below and choose \u201cKeep on Home\u201d.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(10)));
+        // the apps opened most lately (counted on the phone, never sent anywhere)
+        java.util.List<String> often = new java.util.ArrayList<>();
+        for (String k : Daily.often(this, favs, 6)) if (byKey.containsKey(k) && often.size() < 3) often.add(k);
+        if (!often.isEmpty() && favs.size() < Apps.MOST_ON_HOME) {
+            col.addView(Ui.body(this, t, "Opened often lately", 20), Ui.wide(t.sdp(14)));
+            for (String k : often) {
+                Apps.App a = byKey.get(k);
+                LinearLayout r = card();
+                r.addView(Ui.wholeWords(Ui.text(this, t, a.label, 20, t.ink, Theme.semi), 14));
+                r.addView(Ui.button(this, t, "Keep on Home", v -> { Apps.setFavourites(this, Apps.toggle(Apps.favourites(this), k, Apps.MOST_ON_HOME)); rebuild(); }), Ui.wide(t.sdp(8)));
+                col.addView(r, Ui.wide(t.sdp(8)));
+            }
+        }
 
         col.addView(Ui.heading(this, t, "Chapters"));
         col.addView(Ui.text(this, t, "Open a chapter to move its apps to another one, hide them, or keep them on Home.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(6)));
@@ -295,6 +313,21 @@ public class AccessActivity extends Activity {
         col.addView(choices(new String[][]{{"date", "The date"}, {"words", "The time in words"}}, words ? "words" : "date",
                 o -> p.edit().putString("dateLine", o).apply()), Ui.wide(t.sdp(10)));
 
+        col.addView(Ui.heading(this, t, "Your apps, in Herbarium"));
+        col.addView(Ui.text(this, t, "The apps used every day, brought onto Herbarium's own pages. Apps Clausus is holding back never show."
+                + (Care.on(this) ? " On a Caretaken phone each is off until a helper turns it on." : ""), 17, t.sepia, Theme.regular), Ui.wide(t.sdp(6)));
+        boolean notes = Notes.enabled(this), home = Daily.canShortcut(this);
+        Object[][] parts = {
+                {Daily.MUSIC, "What's playing", "The song or programme playing in any app, with Pause and Next, on Home, the lock screen and the pull-down panel.", notes},
+                {Daily.LIVE, "Live lines", "While directions, a ride or a timer is running, one line about it on Home.", notes},
+                {Daily.SHORTCUTS, "Each app's shortcuts", "\u201cMore\u201d beside an app in its chapter: its own shortcuts, like directions home or a new chat.", home},
+                {Daily.REPLY, "Answer messages here", "Reply to a message, or mark it read, from the summary without opening its app.", notes}};
+        for (Object[] o : parts) {
+            String part = (String) o[0]; boolean on = Daily.on(this, part), can = (Boolean) o[3];
+            col.addView(Ui.toggle(this, t, (String) o[1], o[2] + (can ? "" : " (Needs " + (part.equals(Daily.SHORTCUTS) ? "Herbarium to be the phone's Home." : "Herbarium to read notifications: Notifications page.") + ")"), on,
+                    v -> { Daily.set(this, part, !on); rebuild(); }), Ui.wide(t.sdp(10)));
+        }
+
         col.addView(Ui.heading(this, t, "Motion"));
         boolean calm = Motion.calm(this);
         col.addView(Ui.toggle(this, t, "Calmer motion", "Pages and lists appear in place instead of sliding in.", calm,
@@ -309,7 +342,7 @@ public class AccessActivity extends Activity {
     }
 
     /** One chapter: for each app, Move to…, Hide, and Keep on Home. */
-    private void fillChapter(LinearLayout col, String name, java.util.List<Apps.App> all, java.util.List<Apps.Chapter> chs) {
+    private void fillChapter(LinearLayout col, String name, java.util.List<Apps.App> all, java.util.List<Apps.Chapter> chs, java.util.Map<String, java.util.List<android.content.pm.ShortcutInfo>> shortcuts) {
         if (lastChange != null) {           // one step back: what just happened, and the way to undo it
             LinearLayout r = card();
             r.addView(Ui.text(this, t, lastChange[0], 18, t.ink, Theme.regular));
@@ -341,6 +374,17 @@ public class AccessActivity extends Activity {
             if (on || favs.size() < Apps.MOST_ON_HOME)
                 r.addView(Ui.button(this, t, on ? "Take off Home" : "Keep on Home", v -> { Apps.setFavourites(this, Apps.toggle(Apps.favourites(this), k, Apps.MOST_ON_HOME)); rebuild(); }), Ui.wide(t.sdp(8)));
             else r.addView(Ui.text(this, t, "Home has four apps already.", 15, t.sepia, Theme.italic), Ui.wide(t.sdp(8)));
+            java.util.List<android.content.pm.ShortcutInfo> own = shortcuts.get(k);
+            if (own != null) {           // the app's own shortcuts, each of which can be kept on Home instead of the app
+                r.addView(Ui.text(this, t, "Its shortcuts:", 16, t.sepia, Theme.regular), Ui.wide(t.sdp(10)));
+                for (android.content.pm.ShortcutInfo s : own) {
+                    String sk = Daily.key(s); boolean kept = favs.contains(sk);
+                    if (!kept && favs.size() >= Apps.MOST_ON_HOME) { r.addView(Ui.text(this, t, s.getShortLabel().toString(), 17, t.ink, Theme.regular), Ui.wide(t.sdp(4))); continue; }
+                    TextView b = Ui.button(this, t, (kept ? "Take off Home: " : "Keep on Home: ") + s.getShortLabel(), v -> { Apps.setFavourites(this, Apps.toggle(Apps.favourites(this), sk, Apps.MOST_ON_HOME)); rebuild(); });
+                    Ui.ellipsize(b, 2);
+                    r.addView(b, Ui.wide(t.sdp(6)));
+                }
+            }
             if (k.equals(moving)) {
                 r.addView(Ui.text(this, t, "Move " + a.label + " to:", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(12)));
                 for (String to : Apps.NAMES) {

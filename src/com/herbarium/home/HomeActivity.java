@@ -381,6 +381,11 @@ public class HomeActivity extends Activity {
             LinearLayout.LayoutParams fp = Ui.wide(t.sdp(14)); fp.leftMargin = fp.rightMargin = t.dp(22);
             col.addView(favBox, fp);
         }
+        // the apps in use, in Herbarium's own words: the next turn or a ride on its way, and what's playing (Daily)
+        for (View v : new View[]{new Daily.LiveLines(this, t), new Daily.Playing(this, t)}) {
+            LinearLayout.LayoutParams dp = Ui.wide(t.sdp(12)); dp.leftMargin = dp.rightMargin = t.dp(22);
+            col.addView(v, dp);
+        }
         summaryCard = Ui.column(this);
         if (care && t.large()) summaryCard.setVisibility(View.GONE);
         LinearLayout.LayoutParams scp = Ui.wide(care && t.large() ? t.dp(8) : t.sdp(16)); scp.leftMargin = scp.rightMargin = t.dp(22);
@@ -480,8 +485,9 @@ public class HomeActivity extends Activity {
             List<Apps.App> open = new ArrayList<>();
             for (Apps.App x : a) if (!blocked.contains(x.pkg) && State.appAllowed(this, x.pkg)) open.add(x);
             List<Apps.Chapter> ch = Apps.chapters(this, open);
+            java.util.Map<String, android.content.pm.ShortcutInfo> kept = Daily.kept(this, Apps.favourites(this));
             ui.post(() -> {
-                apps = a; chapters = ch; renderGrid(); renderResults(); renderFavourites(open);
+                apps = a; chapters = ch; renderGrid(); renderResults(); renderFavourites(open, kept);
                 if (plateViews.isEmpty()) revealGrid();
                 else ui.postDelayed(this::revealGrid, 2500);       // in case the plates are slow: never leave Home half-hidden
             });
@@ -489,13 +495,22 @@ public class HomeActivity extends Activity {
     }
 
     /** The apps kept on Home (Settings, Home and look): one tap each, two to a row, one to a row at big sizes. None: nothing shows. */
-    private void renderFavourites(List<Apps.App> open) {
+    private void renderFavourites(List<Apps.App> open, java.util.Map<String, android.content.pm.ShortcutInfo> kept) {
         if (favBox == null) return;
         favBox.removeAllViews();
         java.util.Map<String, Apps.App> byKey = new java.util.HashMap<>();
         for (Apps.App x : open) byKey.put(x.key(), x);            // only what may open now (Clausus), and only what is still on the phone
         List<TextView> buttons = new ArrayList<>();
+        java.util.Set<String> openPkgs = new java.util.HashSet<>();
+        for (Apps.App x : open) openPkgs.add(x.pkg);
         for (String k : Apps.favourites(this)) {
+            android.content.pm.ShortcutInfo sc = kept.get(k);
+            if (sc != null && openPkgs.contains(sc.getPackage())) {        // one of an app's own shortcuts ("Maps: Home")
+                String l = Daily.homeLabel(this, sc);
+                TextView b = Ui.button(this, t, l, v -> Daily.start(this, sc, v));
+                Ui.ellipsize(b, 1); b.setContentDescription(l); buttons.add(b);
+                continue;
+            }
             Apps.App a = byKey.get(k);
             if (a == null) continue;
             TextView b = Ui.button(this, t, a.label, v -> Apps.launch(this, a, v));
@@ -676,6 +691,13 @@ public class HomeActivity extends Activity {
                 Steady.tap(r, t, v -> startActivity(new Intent(this, NotNowActivity.class).putExtra("pkg", a.pkg)));
             }
             results.addView(r, Ui.wide());
+        }
+        if (q.length() >= 3 && !Care.on(this)) {         // not an app? the encyclopedia may know it
+            String typed = seek.getText().toString().trim();
+            TextView look = Ui.button(this, t, "Look up \u201c" + typed + "\u201d in the encyclopedia", v -> startActivity(new Intent(this, EncyclopediaActivity.class).putExtra("q", typed)));
+            Ui.ellipsize(look, 2);
+            LinearLayout.LayoutParams lp = Ui.wide(t.sdp(16)); lp.leftMargin = lp.rightMargin = t.dp(26);
+            results.addView(look, lp);
         }
     }
 
@@ -882,9 +904,51 @@ public class HomeActivity extends Activity {
         String d = g.cardDetail();
         if (!d.isEmpty()) card.addView(Ui.ellipsize(Ui.text(this, t, d, 18, t.sepia, Theme.regular), 4), Ui.wide(t.sdp(4)));
         TextView open = Ui.button(this, t, g.latest().key.startsWith(Notes.MISSED) ? "Call back" : "Open", v -> { Notes.open(this, n); for (Notes.Note x : g.notes) Notes.dismiss(this, x.key); closeSheet(); });
-        TextView done = Ui.button(this, t, "Clear", v -> { for (Notes.Note x : g.notes) Notes.dismiss(this, x.key); putAway(card); });
+        boolean read = Daily.on(this, Daily.REPLY) && Notes.canMarkRead(n);
+        TextView done = Ui.button(this, t, read ? "Mark read" : "Clear", v -> { if (read) Notes.markRead(this, n); for (Notes.Note x : g.notes) Notes.dismiss(this, x.key); putAway(card); });
         card.addView(Ui.pair(this, t, open, done), Ui.wide(t.sdp(10)));
+        if (Daily.on(this, Daily.REPLY) && Notes.canReply(this, n) && Daily.allowed(this, n.pkg)) {     // answer here, through the app's own Reply
+            LinearLayout box = Ui.column(this); box.setVisibility(View.GONE);
+            android.widget.EditText words = new android.widget.EditText(this);
+            words.setHint("Your reply"); words.setHintTextColor(t.sepia); words.setTextColor(t.ink); words.setTypeface(Theme.regular);
+            words.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.sp(20));
+            words.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            words.setTypeface(Theme.regular);          // (setInputType resets it)
+            box.addView(words, Ui.wide());
+            TextView said = Ui.text(this, t, "", 16, t.ochre, Theme.regular);
+            TextView send = Ui.primary(this, t, "Send", v -> {
+                if (Notes.reply(this, n, words.getText().toString())) { Notes.markRead(this, n); for (Notes.Note x : g.notes) Notes.dismiss(this, x.key); hideKeyboard(); putAway(card); }
+                else said.setText(words.getText().toString().trim().isEmpty() ? "Type the reply first." : "It didn't go. Open " + n.app + " to answer there.");
+            });
+            box.addView(send, Ui.wide(t.sdp(8))); box.addView(said, Ui.wide(t.sdp(4)));
+            TextView reply = Ui.button(this, t, "Reply to " + (n.person == null || n.person.isEmpty() ? n.app : n.person), v -> {
+                v.setVisibility(View.GONE); box.setVisibility(View.VISIBLE); words.requestFocus();
+                getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(words, 0);
+            });
+            Ui.ellipsize(reply, 1);
+            card.addView(reply, Ui.wide(t.sdp(8)));
+            card.addView(box, Ui.wide(t.sdp(8)));
+        }
         return card;
+    }
+
+    /** A "More" button at the end of an app's row; it opens the app's own shortcuts underneath, one tap each. */
+    private void addShortcuts(LinearLayout holder, List<android.content.pm.ShortcutInfo> list) {
+        if (holder == null || holder.getChildCount() == 0) return;
+        LinearLayout row = (LinearLayout) holder.getChildAt(0);
+        LinearLayout more = Ui.column(this); more.setVisibility(View.GONE);
+        more.setPadding(t.dp(t.large() ? 26 : 82), 0, t.dp(26), t.sdp(8));
+        for (android.content.pm.ShortcutInfo s : list) {
+            String l = s.getShortLabel().toString();
+            TextView b = Ui.button(this, t, l, v -> Daily.start(this, s, v)); Ui.ellipsize(b, 1);
+            more.addView(b, Ui.wide(t.sdp(6)));
+        }
+        TextView toggle = Ui.text(this, t, "More", 15, t.gold, Theme.semi);
+        toggle.setGravity(Gravity.CENTER); toggle.setMinHeight(t.target(48)); toggle.setPadding(t.dp(12), 0, t.dp(4), 0);
+        toggle.setContentDescription("More from this app");
+        Steady.tap(toggle, t, v -> { boolean open = more.getVisibility() != View.VISIBLE; more.setVisibility(open ? View.VISIBLE : View.GONE); toggle.setText(open ? "Less" : "More"); });
+        row.addView(toggle);
+        holder.addView(more, Ui.wide());
     }
 
     // ------------------------------------------------------------------ a chapter's page
@@ -907,7 +971,18 @@ public class HomeActivity extends Activity {
         View rule = Ui.rule(this, t); LinearLayout.LayoutParams rp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, t.dp(1)); rp.setMargins(t.dp(26), t.sdp(14), t.dp(26), t.sdp(6));
         col.addView(rule, rp);
         if (c.apps.isEmpty()) { TextView e = Ui.text(this, t, "Nothing here right now.", 19, t.sepia, Theme.regular); e.setPadding(t.dp(26), t.sdp(16), t.dp(26), 0); col.addView(e); }
-        for (Apps.App a : c.apps) col.addView(appRow(a), Ui.wide());
+        java.util.Map<String, LinearLayout> rows = new java.util.HashMap<>();
+        for (Apps.App a : c.apps) {
+            LinearLayout holder = Ui.column(this);
+            holder.addView(appRow(a), Ui.wide());
+            col.addView(holder, Ui.wide());
+            rows.put(a.key(), holder);
+        }
+        if (Daily.on(this, Daily.SHORTCUTS)) bg.execute(() -> {         // each app's own shortcuts ("Directions home", "New chat"), a tap away
+            java.util.Map<String, List<android.content.pm.ShortcutInfo>> all = new java.util.HashMap<>();
+            for (Apps.App a : c.apps) if (!Apps.SELF.equals(a.pkg)) { List<android.content.pm.ShortcutInfo> l = Daily.shortcuts(this, a.pkg, 4); if (!l.isEmpty()) all.put(a.key(), l); }
+            ui.post(() -> { for (java.util.Map.Entry<String, List<android.content.pm.ShortcutInfo>> e : all.entrySet()) addShortcuts(rows.get(e.getKey()), e.getValue()); });
+        });
         // move an app to another chapter, hide one, or keep one on Home (Settings, Home and look)
         TextView arrange = Ui.button(this, t, "Arrange this chapter", v -> startActivity(new Intent(this, AccessActivity.class)
                 .putExtra("page", AccessActivity.LOOK).putExtra("chapter", c.name)));
