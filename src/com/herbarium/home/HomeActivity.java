@@ -351,7 +351,7 @@ public class HomeActivity extends Activity {
             time.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.btn(36)); date.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.btn(15)); date.setGravity(Gravity.START);
             LinearLayout head = Ui.row(this); head.setGravity(Gravity.CENTER_VERTICAL); head.setPadding(t.dp(22), 0, t.dp(22), 0);
             head.addView(time, Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            View upright = new View(this); upright.setBackgroundColor(((t.night ? t.gold : 0xff9a7428) & 0x00ffffff) | 0x99000000);
+            View upright = new View(this); upright.setBackgroundColor(((t.gold) & 0x00ffffff) | 0x99000000);
             LinearLayout.LayoutParams ul = Ui.lp(t.dp(1), t.dp(56)); ul.leftMargin = t.dp(16); ul.rightMargin = t.dp(16);
             head.addView(upright, ul);
             date.setTypeface(Theme.italic);

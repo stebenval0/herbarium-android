@@ -156,7 +156,7 @@ final class Ui {
     static TextView primary(Context c, Theme t, String label, Steady.Action a) {
         TextView b = button(c, t, label, a);
         b.setTextColor(t.night ? 0xff1e2650 : 0xfff3ecda);
-        GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.sdp(14)); g.setColor(t.night ? t.gold : 0xff86651f);
+        GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.sdp(14)); g.setColor(t.goldFill);
         b.setBackground(g);
         return b;
     }

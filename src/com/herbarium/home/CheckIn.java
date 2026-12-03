@@ -70,7 +70,7 @@ final class CheckIn {
         LinearLayout card = Ui.column(a);
         card.setPadding(t.dp(18), t.dp(14), t.dp(18), t.dp(14));
         GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.dp(18));
-        g.setColor(t.night ? 0x662c3870 : 0xccf3ecda); g.setStroke(t.dp(1.4f), t.night ? t.gold : 0xff9a7428);
+        g.setColor(t.night ? 0x662c3870 : 0xccf3ecda); g.setStroke(t.dp(1.4f), t.gold);
         card.setBackground(g);
         card.addView(Ui.wholeWords(Ui.text(a, t, "How are you today?", 22, t.ink, Theme.semi), 14));
         card.addView(Ui.text(a, t, "Your answer goes to your helper.", 15, t.sepia, Theme.italic), Ui.wide(t.dp(2)));

@@ -200,7 +200,7 @@ final class CarePages {
 
     /** A fine engraved rule: a hairline, a small gold star, a hairline. */
     static View ornament(Activity a, Theme t) {
-        int gold = t.night ? t.gold : 0xff9a7428;
+        int gold = t.gold;
         return new View(a) {
             final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             { setMinimumHeight(t.dp(16)); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); }
@@ -220,7 +220,7 @@ final class CarePages {
     private static LinearLayout letter(Activity a, Theme t, boolean urgent) {
         LinearLayout card = Ui.column(a);
         card.setPadding(t.dp(18), t.dp(12), t.dp(14), t.dp(14));
-        int gold = t.night ? t.gold : 0xff9a7428;
+        int gold = t.gold;
         // an engraved frame: a gold line, and a finer one just inside it, like the border of a plate
         GradientDrawable outer = new GradientDrawable(); outer.setCornerRadius(t.dp(18));
         outer.setColor(t.night ? 0x662c3870 : 0xccf3ecda); outer.setStroke(t.dp(urgent ? 1.6f : 1.1f), urgent ? gold : (gold & 0x00ffffff) | 0x99000000);
@@ -322,7 +322,7 @@ final class CarePages {
         LinearLayout card = Ui.column(a);
         card.setPadding(t.dp(18), t.sdp(16), t.dp(18), t.sdp(16));
         GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.sdp(18));
-        g.setColor(t.night ? 0x552c3870 : 0xccf3ecda); g.setStroke(t.dp(t.contrast ? 3 : 2), t.night ? t.gold : 0xff9a7428);
+        g.setColor(t.night ? 0x552c3870 : 0xccf3ecda); g.setStroke(t.dp(t.contrast ? 3 : 2), t.gold);
         card.setBackground(g);
         String who = Missed.first(m.name);
         TextView name = Ui.wholeWords(Ui.text(a, t, m.name + " called", 26, t.ink, Theme.semi), 16);

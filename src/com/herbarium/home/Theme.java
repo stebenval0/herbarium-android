@@ -13,7 +13,7 @@ import java.util.Calendar;
  */
 final class Theme {
     final boolean night;
-    final int paper, paper2, paperHi, ink, sepia, sage, gold, ochre, leaf, plateWash, moon, press;
+    final int paper, paper2, paperHi, ink, sepia, sage, gold, goldFill, ochre, leaf, plateWash, moon, press;
     final float washOp;
     final float scale;          // the person's text size: 1.0 = normal, up to 3.0
     final boolean steady;       // steadier tapping (on by default)
@@ -26,14 +26,15 @@ final class Theme {
     private Theme(Context c, boolean night, float scale, boolean steady, boolean contrast) {
         this.night = night; this.scale = scale; this.steady = steady; this.contrast = contrast;
         density = c.getResources().getDisplayMetrics().density;
+        // the shared colours come from tokens.json (Tokens.java); the stronger-contrast inks, the wash and the pressed tint are the phone's own
         if (!night) {
-            paper = 0xffece4cf; paper2 = 0xffe2d8bd; paperHi = 0xfff3ecda;
-            ink = contrast ? 0xff1e1812 : 0xff3a3127; sepia = contrast ? 0xff4a3d2c : 0xff6e5d45; sage = contrast ? 0xff3a5e46 : 0xff4a6d55;   // deep enough to read on parchment (about 4.5:1)
-            gold = 0xffb8913e; ochre = 0xffc9a24a; leaf = 0xff9cbf9f; plateWash = 0xffc9d8c5; moon = 0xffefe2b8; washOp = .78f; press = 0x337fa38a;
+            paper = Tokens.DAY_PAPER; paper2 = Tokens.DAY_PAPER_2; paperHi = Tokens.DAY_PAPER_HI;
+            ink = contrast ? 0xff1e1812 : Tokens.DAY_INK; sepia = contrast ? 0xff4a3d2c : Tokens.DAY_SEPIA; sage = contrast ? 0xff3a5e46 : Tokens.DAY_SAGE;   // deep enough to read on parchment (about 4.5:1)
+            gold = Tokens.DAY_GOLD; goldFill = Tokens.DAY_GOLD_FILL; ochre = Tokens.DAY_OCHRE; leaf = Tokens.DAY_LEAF; plateWash = Tokens.DAY_PLATE_WASH; moon = Tokens.DAY_MOON; washOp = .78f; press = 0x337fa38a;
         } else {
-            paper = 0xff161c38; paper2 = 0xff0c1026; paperHi = 0xff1e2650;
-            ink = contrast ? 0xfffff6dc : 0xffeadfb8; sepia = contrast ? 0xffded2b0 : 0xffb8aa88; sage = contrast ? 0xffb4e0c6 : 0xff93c2a6;
-            gold = 0xffe6c56e; ochre = 0xffe0b95a; leaf = 0xff5f8a76; plateWash = 0xff2c3870; moon = 0xfff3e6bd; washOp = .62f; press = 0x2693c2a6;
+            paper = Tokens.NIGHT_PAPER; paper2 = Tokens.NIGHT_PAPER_2; paperHi = Tokens.NIGHT_PAPER_HI;
+            ink = contrast ? 0xfffff6dc : Tokens.NIGHT_INK; sepia = contrast ? 0xffded2b0 : Tokens.NIGHT_SEPIA; sage = contrast ? 0xffb4e0c6 : Tokens.NIGHT_SAGE;
+            gold = Tokens.NIGHT_GOLD; goldFill = Tokens.NIGHT_GOLD_FILL; ochre = Tokens.NIGHT_OCHRE; leaf = Tokens.NIGHT_LEAF; plateWash = Tokens.NIGHT_PLATE_WASH; moon = Tokens.NIGHT_MOON; washOp = .62f; press = 0x2693c2a6;
         }
         if (regular == null) {
             regular = Typeface.createFromAsset(c.getAssets(), "fonts/literata-400-normal.ttf");

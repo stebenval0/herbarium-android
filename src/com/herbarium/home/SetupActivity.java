@@ -381,7 +381,7 @@ public class SetupActivity extends Activity {
                 : "Make the words comfortable to read. Everything on the phone grows together.");
         LinearLayout card = Ui.column(this);
         card.setPadding(t.dp(18), t.sdp(14), t.dp(18), t.sdp(14));
-        GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.sdp(18)); g.setColor(t.night ? 0x552c3870 : 0xccf3ecda); g.setStroke(t.dp(2), t.night ? t.gold : 0xff9a7428);
+        GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.sdp(18)); g.setColor(t.night ? 0x552c3870 : 0xccf3ecda); g.setStroke(t.dp(2), t.gold);
         card.setBackground(g);
         card.addView(Ui.text(this, t, "Sam called", 26, t.ink, Theme.semi));
         card.addView(Ui.text(this, t, "Today at 2:14 PM", 18, t.sepia, Theme.regular), Ui.wide(t.sdp(4)));
@@ -723,7 +723,7 @@ public class SetupActivity extends Activity {
                 say(col, "It waits on the home screen in big letters until it's returned. Tap the gold button to call back.");
                 LinearLayout card = Ui.column(this);
                 card.setPadding(t.dp(18), t.sdp(14), t.dp(18), t.sdp(14));
-                GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.sdp(18)); g.setColor(t.night ? 0x552c3870 : 0xccf3ecda); g.setStroke(t.dp(2), t.night ? t.gold : 0xff9a7428);
+                GradientDrawable g = new GradientDrawable(); g.setCornerRadius(t.sdp(18)); g.setColor(t.night ? 0x552c3870 : 0xccf3ecda); g.setStroke(t.dp(2), t.gold);
                 card.setBackground(g);
                 card.addView(Ui.text(this, t, "Sam called", 26, t.ink, Theme.semi));
                 card.addView(Ui.text(this, t, "Today at 2:14 PM", 18, t.sepia, Theme.regular), Ui.wide(t.sdp(4)));

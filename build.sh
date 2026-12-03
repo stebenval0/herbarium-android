@@ -6,6 +6,7 @@ SDK=${ANDROID_HOME:-$HOME/Android/Sdk}; BT=$SDK/build-tools/36.1.0; JAR=$SDK/pla
 rm -rf build; mkdir -p build/res build/gen build/classes build/dex
 "$BT/aapt2" compile --dir res -o build/res.zip
 read -r VCODE VNAME < VERSION
+python3 tools/tokens.py build/gen      # Tokens.java: the colours shared with the computer (tokens.json)
 "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -A assets --version-code "$VCODE" --version-name "$VNAME" --replace-version -o build/base.apk --java build/gen build/res.zip --auto-add-overlay
 # Herbarium's own speech recogniser for voice typing without Google: Vosk (+ JNA), from libs/ (see libs/README)
 LIBJARS="libs/vosk/classes.jar:libs/jna/classes.jar"
