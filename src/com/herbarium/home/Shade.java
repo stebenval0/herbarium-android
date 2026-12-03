@@ -168,7 +168,7 @@ final class Shade {
             wm.addView(panel, lp); panel.requestFocus();
             if (!instant) {
                 panel.setTranslationY(-H);
-                panel.animate().translationY(0).setDuration(300).setInterpolator(new android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f)).start();
+                panel.animate().translationY(0).setDuration(Motion.ms(panel.getContext(), 300)).setInterpolator(new android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f)).start();
             }
         } catch (Exception e) { panel = null; }
     }
@@ -192,7 +192,7 @@ final class Shade {
         if (p == null) return;
         panel = null;
         p.animate().cancel();
-        p.animate().translationY(-p.getHeight()).setDuration(200).setInterpolator(new android.view.animation.AccelerateInterpolator(1.5f))
+        p.animate().translationY(-p.getHeight()).setDuration(Motion.ms(p.getContext(), 200)).setInterpolator(new android.view.animation.AccelerateInterpolator(1.5f))
                 .withEndAction(() -> { try { wm.removeView(p); } catch (Exception ignored) { /* already removed */ } }).start();
     }
     /** Gone at once (the screen went off, a call is coming, or the shade is being redrawn). */

@@ -38,6 +38,7 @@ public class AccessActivity extends Activity {
         // paper right up to the top edge, as everywhere else (without this the camera cut-out band shows black)
         getWindow().getAttributes().layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         page = getIntent().getStringExtra("page");        // straight to one page (the screenshot checks, or a link from elsewhere)
+        arranging = getIntent().getStringExtra("chapter"); straightToChapter = arranging != null;   // "Arrange this chapter" on Home
         build();
     }
     @Override protected void onResume() { super.onResume(); build(); }
@@ -106,6 +107,7 @@ public class AccessActivity extends Activity {
         col.addView(title, Ui.wide(t.sdp(18)));
         switch (page) {
             case TEXT: textPage(col, p); break;
+            case LOOK: lookPage(col, p); break;
             case CALLS: callsSection(col, p); break;
             case MESSAGES: messagesPage(col, p); break;
             case PEOPLE: peoplePage(col); break;
@@ -120,11 +122,17 @@ public class AccessActivity extends Activity {
 
     // ---------------- the pages (the first page is a short list of sentences, each opening one of these)
 
+    static final String LOOK = "Home and look";
     static final String TEXT = "Text, touch and typing", CALLS = "Calls", MESSAGES = "Messages", PEOPLE = "People", CARE = "Caretaken",
             NOTES = "Notifications and lock screen", PROTECTION = "Protection", COMPUTER = "The computer", ABOUT = "Updates and help";
     private String page;
 
-    @Override public void onBackPressed() { if (page != null && !Care.callsOnly(this)) { page = null; scrollY = 0; build(); } else super.onBackPressed(); }
+    @Override public void onBackPressed() {
+        lastChange = null; moving = null;
+        if (arranging != null && !straightToChapter) { arranging = null; scrollY = 0; build(); }
+        else if (page != null && !Care.callsOnly(this) && !straightToChapter) { page = null; scrollY = 0; build(); }
+        else super.onBackPressed();
+    }
 
     private void open(String which) { page = which; scrollY = 0; build(); }
 
@@ -134,6 +142,9 @@ public class AccessActivity extends Activity {
         boolean contacts = checkSelfPermission(Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
         boolean dialer = rm != null && rm.isRoleHeld(RoleManager.ROLE_DIALER), screens = rm != null && rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING);
         row(col, TEXT, "Text at " + Math.round(t.scale * 100) + "%" + (t.steady ? ", steadier taps" : "") + (Keys.isDefault(this) ? ", Herbarium's keyboard" : "") + ".", null);
+        int onHome = Apps.favourites(this).size();
+        row(col, LOOK, (Theme.prefs(this).contains("chapters") || Theme.prefs(this).contains("hiddenApps") ? "Arranged your way" : "Chapters as Herbarium sorted them")
+                + (onHome == 0 ? "" : ", " + Summary.count(onHome, "app") + " on Home") + ".", null);
         row(col, CALLS, dialer ? "Calls come in on Herbarium's screen; " + (Calls.screening(this) ? "only people you know ring." : "everyone rings.") : null,
                 dialer || screens ? null : "Herbarium isn't handling calls yet. Open this to switch it on.");
         row(col, MESSAGES, Texts.isDefault(this) ? "Herbarium keeps the texts, sorted." : null, Texts.isDefault(this) ? null : "Another app keeps the texts.");
@@ -193,6 +204,173 @@ public class AccessActivity extends Activity {
         r.setContentDescription(name + (line == null ? "" : ". " + line));
         Steady.tap(r, t, v -> open(name));
         col.addView(r, Ui.wide(t.sdp(12)));
+    }
+
+    // ---------------- Home and look: the chapters arranged, apps kept on Home, the plates, the line under the clock, motion
+
+    private String arranging;            // the chapter being arranged (null: the Home and look page itself)
+    private boolean straightToChapter;   // opened from a chapter on Home: Back goes straight back there
+    private String moving;               // the app whose "Move to…" list is open
+    private String[] lastChange;         // {what happened, app key, chapter it came from or "" for hidden}: one step back, no timer
+
+    private void lookPage(LinearLayout col, SharedPreferences p) {
+        LinearLayout list = Ui.column(this);
+        list.addView(Ui.text(this, t, "Looking at the apps…", 16, t.sepia, Theme.italic), Ui.wide(t.sdp(14)));
+        final String which = arranging;
+        new Thread(() -> {
+            java.util.List<Apps.App> all = Apps.all(this);
+            java.util.List<Apps.Chapter> chs = Apps.chapters(this, all);
+            runOnUiThread(() -> {
+                if (isFinishing() || !LOOK.equals(page) || !java.util.Objects.equals(which, arranging)) return;
+                list.removeAllViews();
+                if (which != null) fillChapter(list, which, all, chs); else fillLook(list, p, all, chs);
+                final int y = scrollY; scroll.post(() -> scroll.scrollTo(0, y));
+            });
+        }, "look").start();
+        if (arranging == null) { col.addView(list, Ui.wide()); return; }
+        col.addView(Ui.centered(Ui.caps(this, t, arranging, 22, t.ink)), Ui.wide(t.sdp(4)));
+        col.addView(list, Ui.wide());
+    }
+
+    private void fillLook(LinearLayout col, SharedPreferences p, java.util.List<Apps.App> all, java.util.List<Apps.Chapter> chs) {
+        java.util.Map<String, Apps.App> byKey = new java.util.HashMap<>();
+        for (Apps.App a : all) byKey.put(a.key(), a);
+        if (Care.on(this)) col.addView(Ui.text(this, t, "Caretaken Home stays as it is. The chapters and the apps on Home are used if Caretaken is turned off; the plates, the line under the clock and calmer motion apply now.", 16, t.sepia, Theme.italic), Ui.wide(t.sdp(8)));
+
+        col.addView(Ui.heading(this, t, "On Home"));
+        java.util.List<String> favs = Apps.favourites(this);
+        int shown = 0;
+        for (String k : favs) {
+            Apps.App a = byKey.get(k);
+            if (a == null) continue;
+            shown++;
+            LinearLayout r = card();
+            r.addView(Ui.wholeWords(Ui.text(this, t, a.label, 20, t.ink, Theme.semi), 14));
+            r.addView(Ui.button(this, t, "Take off Home", v -> { Apps.setFavourites(this, Apps.toggle(Apps.favourites(this), k, Apps.MOST_ON_HOME)); rebuild(); }), Ui.wide(t.sdp(8)));
+            col.addView(r, Ui.wide(t.sdp(10)));
+        }
+        col.addView(Ui.text(this, t, shown == 0 ? "Up to four apps can sit under the clock, one tap each. Open a chapter below and choose \u201cKeep on Home\u201d."
+                : "Up to four. To add one, open its chapter below and choose \u201cKeep on Home\u201d.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(10)));
+
+        col.addView(Ui.heading(this, t, "Chapters"));
+        col.addView(Ui.text(this, t, "Open a chapter to move its apps to another one, hide them, or keep them on Home.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(6)));
+        for (Apps.Chapter c : chs) {
+            LinearLayout r = card();
+            r.addView(Ui.wholeWords(Ui.text(this, t, c.name, 21, t.ink, Theme.semi), 14));
+            r.addView(Ui.text(this, t, Summary.capital(Summary.count(c.apps.size(), "app")), 16, t.sepia, Theme.regular), Ui.wide(t.sdp(4)));
+            r.setContentDescription(c.name + ", " + c.apps.size() + " apps. Arrange.");
+            Steady.tap(r, t, v -> { arranging = c.name; moving = null; lastChange = null; scrollY = 0; build(); });
+            col.addView(r, Ui.wide(t.sdp(10)));
+        }
+
+        java.util.List<String> hidden = new java.util.ArrayList<>(Apps.hidden(this));
+        java.util.List<Apps.App> hiddenApps = new java.util.ArrayList<>();
+        for (String k : hidden) if (byKey.containsKey(k)) hiddenApps.add(byKey.get(k));
+        if (!hiddenApps.isEmpty()) {
+            col.addView(Ui.heading(this, t, "Hidden"));
+            col.addView(Ui.text(this, t, "Kept off the chapters. They are still on the phone, and \u201cFind an app\u201d still finds them.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(6)));
+            hiddenApps.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
+            for (Apps.App a : hiddenApps) {
+                LinearLayout r = card();
+                r.addView(Ui.wholeWords(Ui.text(this, t, a.label, 20, t.ink, Theme.semi), 14));
+                r.addView(Ui.button(this, t, "Show again", v -> { Apps.hide(this, a.key(), false); rebuild(); }), Ui.wide(t.sdp(8)));
+                col.addView(r, Ui.wide(t.sdp(10)));
+            }
+        }
+
+        col.addView(Ui.heading(this, t, "Plates"));
+        boolean fixed = p.getBoolean("platesFixed", false);
+        col.addView(Ui.text(this, t, fixed ? "Each chapter keeps the same flower and stars all year, so its picture is always the one you know."
+                : "The flowers change with the seasons, and the stars with the days.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(6)));
+        col.addView(choices(new String[][]{{"seasons", "With the seasons"}, {"fixed", "Same all year"}}, fixed ? "fixed" : "seasons",
+                o -> Engraving.fix(this, "fixed".equals(o))), Ui.wide(t.sdp(10)));
+
+        col.addView(Ui.heading(this, t, "Under the clock"));
+        java.util.Calendar d = java.util.Calendar.getInstance();
+        String day = new java.text.DateFormatSymbols(java.util.Locale.US).getWeekdays()[d.get(java.util.Calendar.DAY_OF_WEEK)];
+        boolean words = "words".equals(p.getString("dateLine", "date"));
+        col.addView(Ui.text(this, t, words ? "The time in words, with the day: \u201c" + Clock.line(d.get(java.util.Calendar.HOUR_OF_DAY), d.get(java.util.Calendar.MINUTE), day) + "\u201d. When it won't fit on one line, it says less."
+                : "The date: \u201c" + HomeActivity.longDate() + "\u201d.", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(6)));
+        col.addView(choices(new String[][]{{"date", "The date"}, {"words", "The time in words"}}, words ? "words" : "date",
+                o -> p.edit().putString("dateLine", o).apply()), Ui.wide(t.sdp(10)));
+
+        col.addView(Ui.heading(this, t, "Motion"));
+        boolean calm = Motion.calm(this);
+        col.addView(Ui.toggle(this, t, "Calmer motion", "Pages and lists appear in place instead of sliding in.", calm,
+                v -> { p.edit().putBoolean("calm", !calm).apply(); rebuild(); }));
+
+        if (p.contains("chapters") || p.contains("hiddenApps")) {
+            col.addView(Ui.heading(this, t, "Start again"));
+            col.addView(Ui.confirming(this, t, "Put the chapters back as they were",
+                    "Every app goes back to the chapter Herbarium chose, and hidden apps come back. The apps on Home stay.", "Keep my chapters", "Put them back",
+                    () -> { Apps.reset(this); rebuild(); }), Ui.wide(t.sdp(10)));
+        }
+    }
+
+    /** One chapter: for each app, Move to…, Hide, and Keep on Home. */
+    private void fillChapter(LinearLayout col, String name, java.util.List<Apps.App> all, java.util.List<Apps.Chapter> chs) {
+        if (lastChange != null) {           // one step back: what just happened, and the way to undo it
+            LinearLayout r = card();
+            r.addView(Ui.text(this, t, lastChange[0], 18, t.ink, Theme.regular));
+            final String[] lc = lastChange;
+            r.addView(Ui.button(this, t, "Undo", v -> {
+                lastChange = null;
+                if (lc[2].isEmpty()) { Apps.hide(this, lc[1], false); rebuild(); } else moveThen(lc[1], lc[2]);
+            }), Ui.wide(t.sdp(8)));
+            col.addView(r, Ui.wide(t.sdp(12)));
+        }
+        Apps.Chapter here = null;
+        for (Apps.Chapter c : chs) if (c.name.equals(name)) here = c;
+        if (here == null || here.apps.isEmpty()) {
+            col.addView(Ui.text(this, t, "Nothing in this chapter now.", 18, t.sepia, Theme.regular), Ui.wide(t.sdp(14)));
+            return;
+        }
+        java.util.List<String> favs = Apps.favourites(this);
+        for (Apps.App a : here.apps) {
+            String k = a.key();
+            LinearLayout r = card();
+            r.addView(Ui.wholeWords(Ui.text(this, t, a.label, 20, t.ink, Theme.semi), 14));
+            TextView move = Ui.button(this, t, k.equals(moving) ? "Not now" : "Move to\u2026", v -> { moving = k.equals(moving) ? null : k; rebuild(); });
+            TextView hide = Ui.button(this, t, "Hide", v -> {
+                Apps.hide(this, k, true); moving = null;
+                lastChange = new String[]{a.label + " is hidden. \u201cFind an app\u201d still finds it.", k, ""}; rebuild();
+            });
+            r.addView(Ui.pair(this, t, move, hide), Ui.wide(t.sdp(8)));
+            boolean on = favs.contains(k);
+            if (on || favs.size() < Apps.MOST_ON_HOME)
+                r.addView(Ui.button(this, t, on ? "Take off Home" : "Keep on Home", v -> { Apps.setFavourites(this, Apps.toggle(Apps.favourites(this), k, Apps.MOST_ON_HOME)); rebuild(); }), Ui.wide(t.sdp(8)));
+            else r.addView(Ui.text(this, t, "Home has four apps already.", 15, t.sepia, Theme.italic), Ui.wide(t.sdp(8)));
+            if (k.equals(moving)) {
+                r.addView(Ui.text(this, t, "Move " + a.label + " to:", 17, t.sepia, Theme.regular), Ui.wide(t.sdp(12)));
+                for (String to : Apps.NAMES) {
+                    if (to.equals(name)) continue;
+                    r.addView(Ui.button(this, t, to, v -> {
+                        moving = null;
+                        lastChange = new String[]{a.label + " is in " + to + " now.", k, name}; moveThen(k, to);
+                    }), Ui.wide(t.sdp(6)));
+                }
+            }
+            col.addView(r, Ui.wide(t.sdp(12)));
+        }
+    }
+
+    /** Moving reads every app on the phone, so it happens off the screen's thread; then the page is drawn again. */
+    private void moveThen(String key, String to) {
+        new Thread(() -> { Apps.move(this, key, to); runOnUiThread(() -> { if (!isFinishing()) rebuild(); }); }, "move").start();
+    }
+
+    /** A row of choices, the chosen one filled; one under another at big sizes. */
+    private LinearLayout choices(String[][] opts, String current, java.util.function.Consumer<String> pick) {
+        LinearLayout row = Ui.row(this);
+        for (String[] o : opts) {
+            Steady.Action a = v -> { pick.accept(o[0]); rebuild(); };
+            TextView b = current.equals(o[0]) ? Ui.primary(this, t, o[1], a) : Ui.button(this, t, o[1], a);
+            if (t.large()) { row.addView(b, Ui.wide(row.getChildCount() == 0 ? 0 : t.sdp(8))); continue; }
+            LinearLayout.LayoutParams w = Ui.weight(); w.setMargins(t.dp(3), 0, t.dp(3), 0);
+            row.addView(b, w);
+        }
+        if (t.large()) row.setOrientation(LinearLayout.VERTICAL);
+        return row;
     }
 
     private void textPage(LinearLayout col, SharedPreferences p) {

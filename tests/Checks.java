@@ -209,6 +209,55 @@ public class Checks {
         same("a minute", CallActivity.talked(75_000), "Talked for 1 minute");
         same("minutes, rounded", CallActivity.talked(4 * 60_000 + 40_000), "Talked for 5 minutes");
         same("hardly at all", CallActivity.talked(500), "Talked for a moment");
+        // ---- arranging Home: the layout, saving it whole, hiding, the apps on Home
+        {
+            java.util.List<String> keys = java.util.Arrays.asList("bank", "maps", "kindle", "fdroid", "camera", "game");
+            java.util.Map<String, String> fb = new java.util.HashMap<>();
+            fb.put("bank", "Money"); fb.put("maps", "Travel"); fb.put("kindle", "Reading & TV"); fb.put("camera", "Camera"); fb.put("game", "Other");
+            java.util.Set<String> builtin = new java.util.HashSet<>(java.util.Collections.singletonList("fdroid"));
+            java.util.Set<String> none = new java.util.HashSet<>();
+            java.util.Map<String, java.util.List<String>> first = Apps.layout(keys, new java.util.HashMap<>(), none, builtin, fb);
+            same("chapters come in the usual order", String.join(",", first.keySet()), "Money,Travel,Reading & TV,Camera,Other");
+            check("a built-in hidden app stays off unless placed", !first.toString().contains("fdroid"));
+            check("no empty chapters", !first.containsValue(new java.util.ArrayList<String>()));
+            java.util.Map<String, String> saved = new java.util.HashMap<>(); saved.put("bank", "Banking"); saved.put("gone", "Travel");
+            java.util.Map<String, java.util.List<String>> old = Apps.layout(keys, saved, none, builtin, fb);
+            check("an old chapter name lands on the plain one", old.get("Money") != null && old.get("Money").contains("bank") && !old.containsKey("Banking"));
+            java.util.Map<String, String> snap = Apps.snapshot(first, saved);
+            same("saving it whole changes nothing", Apps.layout(keys, snap, none, builtin, fb).toString(), first.toString());
+            check("saving keeps apps that aren't on the phone now", "Travel".equals(snap.get("gone")));
+            snap.put("game", "Money");
+            java.util.Map<String, java.util.List<String>> moved = Apps.layout(keys, snap, none, builtin, fb);
+            check("a moved app is in its new chapter", moved.get("Money").contains("game") && !moved.containsKey("Other"));
+            same("and nothing else moves", moved.get("Travel").toString(), first.get("Travel").toString());
+            snap.put("fdroid", "Other");
+            check("a placed built-in hidden app shows", Apps.layout(keys, snap, none, builtin, fb).get("Other").contains("fdroid"));
+            java.util.Set<String> hid = new java.util.HashSet<>(java.util.Collections.singletonList("camera"));
+            check("a hidden app leaves its chapter", !Apps.layout(keys, snap, hid, builtin, fb).containsKey("Camera"));
+            java.util.List<String> favs = new java.util.ArrayList<>();
+            for (String k : new String[]{"a", "b", "c", "d", "e"}) favs = Apps.toggle(favs, k, 4);
+            same("at most four on Home", String.join(",", favs), "a,b,c,d");
+            same("taking one off keeps the order", String.join(",", Apps.toggle(favs, "b", 4)), "a,c,d");
+            check("each chapter keeps its plate wherever it sits", Apps.plateIndex("Money") == 2 && Apps.plateIndex("Other") == 10);
+            check("another name has a steady plate", Apps.plateIndex("School") == Apps.plateIndex("School") && Apps.plateIndex("School") >= 11);
+            same("Herbarium's own screens are told apart", Apps.key(Apps.SELF, "x.Acta") + " " + Apps.key("org.x", "x.Main"), Apps.SELF + "/x.Acta org.x");
+        }
+        // ---- the time in words
+        same("on the hour", Clock.words(16, 0), "four o'clock");
+        same("noon", Clock.words(12, 0), "midday");
+        same("midnight", Clock.words(0, 0), "midnight");
+        same("past", Clock.words(16, 10), "ten past four");
+        same("quarter past", Clock.words(9, 15), "quarter past nine");
+        same("half past", Clock.words(16, 30), "half past four");
+        same("to the next hour", Clock.words(16, 45), "quarter to five");
+        same("odd minutes", Clock.words(16, 7), "seven minutes past four");
+        same("one minute", Clock.words(16, 59), "one minute to five");
+        same("twenty-odd", Clock.words(16, 23), "twenty-three minutes past four");
+        same("twenty-five to", Clock.words(23, 35), "twenty-five to midnight");
+        same("past noon", Clock.words(12, 20), "twenty past midday");
+        same("the whole line", Clock.line(16, 10, "Tuesday"), "Ten past four, Tuesday afternoon");
+        same("late at night", Clock.dayAndPart(2, "Wednesday"), "Wednesday night");
+        same("evening", Clock.partOfDay(19), "evening");
 
         System.out.println("checks: " + passed + " passed" + (failed > 0 ? ", " + failed + " FAILED" : ""));
         if (failed > 0) System.exit(1);

@@ -345,17 +345,38 @@ final class Engraving {
     static final String ARCH_IN = "M 14 306 L 14 94 C 14 50 54 18 100 18 C 146 18 186 50 186 94 L 186 306 Z";
     static String spark(float s) { return "M0 " + f(-s) + " Q0 0 " + f(s) + " 0 Q0 0 0 " + f(s) + " Q0 0 " + f(-s) + " 0 Q0 0 0 " + f(-s) + " Z"; }
 
+    /** Which season's flowers and which day's sky the plates show: today's, or the ones kept when "Same all year" was chosen. */
+    static final class Look {
+        final int season; final long day;
+        Look(int season, long day) { this.season = season; this.day = day; }
+        String key() { return season + "s" + day; }
+    }
+    static Look today() { return new Look(season(java.util.Calendar.getInstance()), dayNumber()); }
+    static Look look(android.content.Context c) {
+        android.content.SharedPreferences p = Theme.prefs(c);
+        if (!p.getBoolean("platesFixed", false)) return today();
+        return new Look(Math.floorMod(p.getInt("platesSeason", 0), SEASONS.length), p.getLong("platesDay", 0));
+    }
+    /** "Same all year": keep today's flowers and sky from now on (or follow the seasons again). */
+    static void fix(android.content.Context c, boolean fixed) {
+        Look l = today();
+        Theme.prefs(c).edit().putBoolean("platesFixed", fixed).putInt("platesSeason", l.season).putLong("platesDay", l.day).apply();
+    }
+
     /** What plate i shows today: the season's flower and a constellation. */
-    static Object[] flowerFor(int i) { Object[][] fl = SEASONS[season(java.util.Calendar.getInstance())]; return fl[i % fl.length]; }
-    static Sky skyFor(int i) { return SKIES[(int) Math.floorMod(dayNumber() * 11 + i, SKIES.length)]; }
+    static Object[] flowerFor(int i) { return flowerFor(i, today()); }
+    static Object[] flowerFor(int i, Look l) { Object[][] fl = SEASONS[l.season]; return fl[i % fl.length]; }
+    static Sky skyFor(int i) { return skyFor(i, today()); }
+    static Sky skyFor(int i, Look l) { return SKIES[(int) Math.floorMod(l.day * 11 + i, SKIES.length)]; }
 
     /** Draw plate i (arch, sky, flower, spark) into a bitmap `w` pixels wide. */
-    static Bitmap plate(int i, int w, Theme t, boolean withSky) {
+    static Bitmap plate(int i, int w, Theme t, boolean withSky) { return plate(i, w, t, withSky, today()); }
+    static Bitmap plate(int i, int w, Theme t, boolean withSky, Look look) {
         int h = Math.round(w * 320f / 200f);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         c.scale(w / 200f, w / 200f);
-        Object[] fl = flowerFor(i); Sky sky = skyFor(i);
+        Object[] fl = flowerFor(i, look); Sky sky = skyFor(i, look);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Path inner = path(ARCH_IN);
         p.setColor(t.map(PLATEWASH)); p.setAlpha(128); c.drawPath(inner, p);           // the plate's own wash

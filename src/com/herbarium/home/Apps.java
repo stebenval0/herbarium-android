@@ -28,7 +28,11 @@ final class Apps {
         final String pkg, act, label;
         App(String p, String a, String l) { pkg = p; act = a; label = l; }
         String letter() { String s = label.replaceAll("[^A-Za-z0-9]", ""); return s.isEmpty() ? "·" : s.substring(0, 1).toUpperCase(); }
+        /** What a layout remembers it by: the package, or for Herbarium's own (Messages, Acta Diurna…) the screen too. */
+        String key() { return Apps.key(pkg, act); }
     }
+    static final String SELF = "com.herbarium.home";
+    static String key(String pkg, String act) { return SELF.equals(pkg) ? pkg + "/" + act : pkg; }
 
     static final class Chapter {
         final String name; final List<App> apps = new ArrayList<>();
@@ -91,40 +95,128 @@ final class Apps {
         return out;
     }
 
-    /** Chapters: the person's own layout if saved, else the first phone's layout, else sorted by kind of app. */
+    /** Chapters: the person's own layout if saved, else the first phone's layout, else sorted by kind of app. Hidden apps left out. */
     static List<Chapter> chapters(Context c, List<App> apps) {
-        Map<String, App> byPkg = new HashMap<>();
-        for (App a : apps) byPkg.put(a.pkg, a);
-        Map<String, String> place = new HashMap<>();   // package → chapter
-        String saved = Theme.prefs(c).getString("chapters", "");
-        if (!saved.isEmpty()) {
-            try {
-                JSONObject o = new JSONObject(saved);
-                for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
-                    String ch = it.next(); JSONArray arr = o.getJSONArray(ch);
-                    String plain = OLD_NAMES.getOrDefault(ch, ch);           // layouts saved before the plain names
-                    for (int i = 0; i < arr.length(); i++) place.put(arr.getString(i), plain);
-                }
-            } catch (Exception x) { Problems.note("Apps.chapters", x); }
-        } else {
+        Map<String, App> byKey = new HashMap<>();
+        List<String> keys = new ArrayList<>();
+        for (App a : apps) { byKey.put(a.key(), a); keys.add(a.key()); }
+        Map<String, String> place = saved(c);
+        if (place.isEmpty()) {
             int known = 0;
-            for (Object[] ch : MINE) for (String p : (String[]) ch[1]) if (byPkg.containsKey(p)) known++;
+            for (Object[] ch : MINE) for (String p : (String[]) ch[1]) if (byKey.containsKey(p)) known++;
             if (known >= 10) for (Object[] ch : MINE) for (String p : (String[]) ch[1]) place.put(p, (String) ch[0]);
         }
-        Map<String, Chapter> chs = new LinkedHashMap<>();
-        for (String n : NAMES) chs.put(n, new Chapter(n));
         String dialer = defaultDialer(c), sms = Telephony.Sms.getDefaultSmsPackage(c);
-        for (App a : apps) {
-            if (HIDDEN.contains(a.pkg) && !place.containsKey(a.pkg)) continue;
-            String ch = TvActivity.class.getName().equals(a.act) || ActaActivity.class.getName().equals(a.act) ? "Reading & TV" : place.get(a.pkg);
-            if (ch == null) ch = guess(c, a, dialer, sms);
-            Chapter target = chs.get(ch);
-            if (target == null) { target = new Chapter(ch); chs.put(ch, target); }
-            target.apps.add(a);
-        }
+        Map<String, String> fallback = new HashMap<>();
+        for (App a : apps) if (!place.containsKey(a.key()))
+            fallback.put(a.key(), TvActivity.class.getName().equals(a.act) || ActaActivity.class.getName().equals(a.act) ? "Reading & TV" : guess(c, a, dialer, sms));
         List<Chapter> out = new ArrayList<>();
-        for (Chapter ch : chs.values()) if (!ch.apps.isEmpty()) out.add(ch);
+        for (Map.Entry<String, List<String>> e : layout(keys, place, hidden(c), HIDDEN, fallback).entrySet()) {
+            Chapter ch = new Chapter(e.getKey());
+            for (String k : e.getValue()) ch.apps.add(byKey.get(k));
+            out.add(ch);
+        }
         return out;
+    }
+
+    /**
+     * Which chapter each app goes in (pure; checked in tests/Checks.java). `keys` in the order shown; `place` the saved
+     * layout (key → chapter, old names allowed); `hidden` the person's hidden apps; `builtin` Herbarium's own short list
+     * of apps kept off Home unless placed; `fallback` where an unplaced app goes. Chapters in the usual order, empty ones left out.
+     */
+    static LinkedHashMap<String, List<String>> layout(List<String> keys, Map<String, String> place, Set<String> hidden, Set<String> builtin, Map<String, String> fallback) {
+        LinkedHashMap<String, List<String>> chs = new LinkedHashMap<>();
+        for (String n : NAMES) chs.put(n, new ArrayList<>());
+        for (String k : keys) {
+            if (hidden.contains(k)) continue;
+            String ch = place.get(k);
+            if (ch == null && builtin.contains(k)) continue;
+            ch = ch == null ? fallback.getOrDefault(k, "Other") : plainName(ch);
+            List<String> target = chs.get(ch);
+            if (target == null) { target = new ArrayList<>(); chs.put(ch, target); }
+            target.add(k);
+        }
+        chs.values().removeIf(List::isEmpty);
+        return chs;
+    }
+
+    /** A chapter's plain name (layouts saved before the plain names used the old garden ones). */
+    static String plainName(String ch) { return OLD_NAMES.getOrDefault(ch, ch); }
+
+    /** The whole layout as it stands, ready to save: every app shown, plus what was saved for apps not on the phone now. */
+    static Map<String, String> snapshot(Map<String, List<String>> layout, Map<String, String> saved) {
+        Map<String, String> out = new HashMap<>();
+        for (Map.Entry<String, String> e : saved.entrySet()) out.put(e.getKey(), plainName(e.getValue()));
+        for (Map.Entry<String, List<String>> e : layout.entrySet()) for (String k : e.getValue()) out.put(k, e.getKey());
+        return out;
+    }
+
+    /** Home's favourites with one app put on (up to `max`) or taken off (pure). */
+    static List<String> toggle(List<String> favs, String key, int max) {
+        List<String> out = new ArrayList<>(favs);
+        if (!out.remove(key) && out.size() < max) out.add(key);
+        return out;
+    }
+
+    // ---------------- the person's own arrangement (Settings, Home and look), kept in prefs
+
+    static final int MOST_ON_HOME = 4;
+    /** Counts changes, so Home knows to sort the apps again when it comes back. */
+    static volatile int changes;
+
+    static Map<String, String> saved(Context c) {
+        Map<String, String> place = new HashMap<>();
+        String saved = Theme.prefs(c).getString("chapters", "");
+        if (saved.isEmpty()) return place;
+        try {
+            JSONObject o = new JSONObject(saved);
+            for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
+                String ch = it.next(); JSONArray arr = o.getJSONArray(ch);
+                for (int i = 0; i < arr.length(); i++) place.put(arr.getString(i), plainName(ch));
+            }
+        } catch (Exception x) { Problems.note("Apps.saved", x); }
+        return place;
+    }
+
+    static Set<String> hidden(Context c) { return new HashSet<>(Theme.prefs(c).getStringSet("hiddenApps", new HashSet<>())); }
+
+    static List<String> favourites(Context c) {
+        List<String> out = new ArrayList<>();
+        for (String k : Theme.prefs(c).getString("homeApps", "").split("\n")) if (!k.isEmpty()) out.add(k);
+        return out;
+    }
+
+    static void setFavourites(Context c, List<String> keys) { Theme.prefs(c).edit().putString("homeApps", String.join("\n", keys)).apply(); changes++; }
+
+    /** Put an app in another chapter. The first change writes down the whole layout, so nothing else moves. */
+    static void move(Context c, String key, String chapter) {
+        List<App> all = all(c);
+        Map<String, List<String>> now = new LinkedHashMap<>();
+        for (Chapter ch : chapters(c, all)) { List<String> ks = new ArrayList<>(); for (App a : ch.apps) ks.add(a.key()); now.put(ch.name, ks); }
+        Map<String, String> place = snapshot(now, saved(c));
+        place.put(key, chapter);
+        Map<String, JSONArray> by = new LinkedHashMap<>();
+        for (Map.Entry<String, String> e : place.entrySet()) by.computeIfAbsent(e.getValue(), k -> new JSONArray()).put(e.getKey());
+        try {
+            JSONObject o = new JSONObject();
+            for (Map.Entry<String, JSONArray> e : by.entrySet()) o.put(e.getKey(), e.getValue());
+            Theme.prefs(c).edit().putString("chapters", o.toString()).apply(); changes++;
+        } catch (Exception x) { Problems.note("Apps.move", x); }
+    }
+
+    static void hide(Context c, String key, boolean hide) {
+        Set<String> h = hidden(c);
+        if (hide) h.add(key); else h.remove(key);
+        Theme.prefs(c).edit().putStringSet("hiddenApps", h).apply(); changes++;
+    }
+
+    /** Back to the layout Herbarium chose: no saved chapters, nothing hidden (the apps on Home stay). */
+    static void reset(Context c) { Theme.prefs(c).edit().remove("chapters").remove("hiddenApps").apply(); changes++; }
+
+    /** Each chapter keeps its own plate wherever it sits (its place in the usual order; another name, a steady number). */
+    static int plateIndex(String name) {
+        for (int i = 0; i < NAMES.length; i++) if (NAMES[i].equals(name)) return i;
+        return NAMES.length + Math.floorMod(name.hashCode(), 7);
     }
 
     /** The phone's own apps for calling, messages and contacts (Caretaken mode shows only these). */

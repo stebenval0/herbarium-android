@@ -58,6 +58,8 @@ for look in day night; do
       pair --es open settings;                            shot settings
       pair --es open "settings:Calls";                    shot settings-calls
       pair --es open "settings:People";                   shot settings-people
+      pair --es open "'settings:Home and look'";          shot settings-look
+      pair --es open "'settings:Home and look|Other'";    shot settings-arrange
       pair --es open "settings:Caretaken";                shot settings-caretaken
       pair --es open "'settings:The computer'";           shot settings-computer
       pair --es open acta;                                shot acta

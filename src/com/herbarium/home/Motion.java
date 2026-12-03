@@ -27,5 +27,14 @@ final class Motion {
         return Math.min(distance, h10 * g.ms * g.speed + h01 * distance);
     }
 
+    /**
+     * Calmer motion (Settings, Home and look): sheets and pages appear in place instead of sliding. On by default on a
+     * Caretaken phone. (Android's own "Remove animations" already reaches every one of these animations.)
+     */
+    static boolean calm(android.content.Context c) { return Theme.prefs(c).getBoolean("calm", Care.on(c)); }
+
+    /** How long a slide lasts: `ms`, or no time at all when motion is calmer. */
+    static long ms(android.content.Context c, long ms) { return calm(c) ? 0 : ms; }
+
     private static float smooth(float u) { return u * u * (3 - 2 * u); }
 }

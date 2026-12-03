@@ -74,6 +74,17 @@ Not answered yet. Built on 2026-12-03 with these defaults, each easy to change: 
 - [ ] Pair the moto with the computer (`herbarium-link-pair`), then: summary in `herbarium-link status`, `herbarium-link text`, `clip`, `ring`, a shared file and words, remote mode and lock from Settings. If Wi-Fi can't reach the computer: `sudo ufw allow from 192.168.0.0/16 to any port 7462 proto tcp`.
 - [ ] Merge `next` into `main`, then `./publish.sh "notes" 0.2.3.8` (marks it latest and checks the update link).
 
+## Home and look (branch `look`, off `next`, built 2026-12-03, not yet on any phone)
+
+Chosen by a three-way debate (the person who finds phones hard, the owner as a daily user, the maintainer). Every choice defaults to how the phone was before, and lives on one Settings page, "Home and look", behind the helper PIN on a Caretaken phone.
+
+- [ ] Arrange: "Arrange this chapter" at the foot of a chapter opens it in Settings. Move to…, Hide, Keep on Home, and one Undo line. Check the first move leaves every other app where it was, that hidden apps still turn up in Find an app, and that Home sorts again on return.
+- [ ] Plates keyed to the chapter's name, so a chapter keeps its picture when others empty or move (on a phone with an empty chapter, some plates change once). "Same all year" keeps today's flowers and stars.
+- [ ] Up to four apps on Home under the clock (ordinary Home only); Clausus-blocked ones don't show. Check Home at 3.0.
+- [ ] Calmer motion: sheets and the shade appear in place, tapped tabs jump; on by default when Caretaken. Swipes still glide.
+- [ ] Under the clock, "The time in words": "Ten past four, Tuesday afternoon", shortening to "Tuesday afternoon", then the short date, when it won't fit one line. Check at 3.0 and in Caretaken's big one-line header.
+- Left for later, from the debate: accent colours (setup and the Calls page teach "the gold button"), your own chapters (seals, plates and sorting assume the fixed names), a second typeface (it changes line breaks everywhere), backing up the setup (it holds the helper's settings; needs a security look), apps on Caretaken Home (its 2×2 block already fills the screen), ordering apps inside a chapter.
+
 ## The computer's side (herbarium-arch, one session at a time)
 
 - [ ] tokens.json there: take day sage #4a6d55 and the new gold-fill colours from this repo's tokens.json (the phone build prints the differences).

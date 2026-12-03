@@ -135,7 +135,11 @@ public class Pair extends BroadcastReceiver {
                     : "acta".equals(which) ? ActaActivity.class : "checkin".equals(which) ? CheckIn.Page.class : null;
             if (k == null) { setResultData("open: unknown screen"); return; }
             android.content.Intent go = new android.content.Intent(c, k).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (which.startsWith("settings:")) go.putExtra("page", which.substring(9));       // one of the Settings pages, by its title
+            if (which.startsWith("settings:")) {      // one of the Settings pages, by its title ("settings:Home and look|Money": one chapter being arranged)
+                String[] pc = which.substring(9).split("\\|", 2);
+                go.putExtra("page", pc[0]);
+                if (pc.length > 1) go.putExtra("chapter", pc[1]);
+            }
             c.startActivity(go); setResultData("open"); return;
         }
         if (i.hasExtra("scale")) { Theme.prefs(c).edit().putFloat("scale", Math.max(1f, Math.min(3f, i.getFloatExtra("scale", 1f)))).apply(); setResultData("scale"); return; }

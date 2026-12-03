@@ -67,6 +67,8 @@ public class HomeActivity extends Activity {
     private TextView time, date, weatherLine, season, stripTime, stripRight, tabHome;
     private NuntiusPage nuntius;
     private LinearLayout summaryCard;
+    private LinearLayout favBox;            // the apps kept on Home, under the clock (ordinary Home only)
+    private int appsSeen = -1;              // Apps.changes when the apps were last sorted
     private TextView greeting;
     private android.speech.tts.TextToSpeech tts;
     // the pages, left to right: [Nuntius] · Calls · Home · Messages · Weather (no Nuntius in Caretaken mode)
@@ -145,6 +147,10 @@ public class HomeActivity extends Activity {
         ui.removeCallbacks(callCheck); ui.post(callCheck);
         if (SetupActivity.needed(this)) startActivity(new Intent(this, SetupActivity.class));   // [onboarding] an unfinished setup comes back to the front
         if (!themeKey.equals(key(themeNow()))) build();
+        else if (appsSeen != Apps.changes) {         // arranged in Settings: sort again, and the open chapter shows its new contents
+            if (sheet.getVisibility() == View.VISIBLE) { sheet.setVisibility(View.GONE); sheet.removeAllViews(); }
+            loadApps();
+        }
         hideBars();
         renderCare(); renderPages(); Care.apply(this); readPlan();
         try { getContentResolver().registerContentObserver(android.provider.CallLog.Calls.CONTENT_URI, true, callLog); } catch (Exception x) { Problems.note("HomeActivity.onResume", x); }
@@ -173,7 +179,11 @@ public class HomeActivity extends Activity {
         else if (deck.page != HOME) deck.go(HOME, true);
     }
 
-    private String key(Theme t) { return t.night + "|" + t.scale + "|" + t.contrast + "|" + t.steady + "|" + Engraving.dayNumber() + "|" + Care.on(this); }
+    private String key(Theme t) {
+        android.content.SharedPreferences p = Theme.prefs(this);
+        return t.night + "|" + t.scale + "|" + t.contrast + "|" + t.steady + "|" + Engraving.dayNumber() + "|" + Care.on(this)
+                + "|" + p.getBoolean("platesFixed", false) + "|" + p.getString("dateLine", "date");
+    }
 
     private void hideBars() {
         WindowInsetsController c = getWindow().getInsetsController();
@@ -365,6 +375,12 @@ public class HomeActivity extends Activity {
         }
         if (!(care && t.large())) col.addView(weatherLine, Ui.wide(t.sdp(care ? 4 : 8)));   // Caretaken at big sizes: the calls come before the weather
         if (!care) col.addView(season, Ui.wide(t.sdp(4)));
+        favBox = null;
+        if (!care) {
+            favBox = Ui.column(this); favBox.setVisibility(View.GONE);
+            LinearLayout.LayoutParams fp = Ui.wide(t.sdp(14)); fp.leftMargin = fp.rightMargin = t.dp(22);
+            col.addView(favBox, fp);
+        }
         summaryCard = Ui.column(this);
         if (care && t.large()) summaryCard.setVisibility(View.GONE);
         LinearLayout.LayoutParams scp = Ui.wide(care && t.large() ? t.dp(8) : t.sdp(16)); scp.leftMargin = scp.rightMargin = t.dp(22);
@@ -457,6 +473,7 @@ public class HomeActivity extends Activity {
 
     // ------------------------------------------------------------------ apps and plates
     private void loadApps() {
+        appsSeen = Apps.changes;
         bg.execute(() -> {
             List<Apps.App> a = Apps.all(this);
             java.util.Set<String> blocked = State.locked(this) ? State.packages(this) : new java.util.HashSet<>();
@@ -464,11 +481,33 @@ public class HomeActivity extends Activity {
             for (Apps.App x : a) if (!blocked.contains(x.pkg) && State.appAllowed(this, x.pkg)) open.add(x);
             List<Apps.Chapter> ch = Apps.chapters(this, open);
             ui.post(() -> {
-                apps = a; chapters = ch; renderGrid(); renderResults();
+                apps = a; chapters = ch; renderGrid(); renderResults(); renderFavourites(open);
                 if (plateViews.isEmpty()) revealGrid();
                 else ui.postDelayed(this::revealGrid, 2500);       // in case the plates are slow: never leave Home half-hidden
             });
         });
+    }
+
+    /** The apps kept on Home (Settings, Home and look): one tap each, two to a row, one to a row at big sizes. None: nothing shows. */
+    private void renderFavourites(List<Apps.App> open) {
+        if (favBox == null) return;
+        favBox.removeAllViews();
+        java.util.Map<String, Apps.App> byKey = new java.util.HashMap<>();
+        for (Apps.App x : open) byKey.put(x.key(), x);            // only what may open now (Clausus), and only what is still on the phone
+        List<TextView> buttons = new ArrayList<>();
+        for (String k : Apps.favourites(this)) {
+            Apps.App a = byKey.get(k);
+            if (a == null) continue;
+            TextView b = Ui.button(this, t, a.label, v -> Apps.launch(this, a, v));
+            Ui.ellipsize(b, 1); b.setContentDescription("Open " + a.label);
+            buttons.add(b);
+        }
+        for (int i = 0; i < buttons.size(); i++) {
+            int top = i == 0 ? 0 : t.sdp(8);
+            if (t.large() || i + 1 == buttons.size()) { favBox.addView(buttons.get(i), Ui.wide(top)); continue; }
+            favBox.addView(Ui.sideBySide(this, t, buttons.get(i), buttons.get(i + 1)), Ui.wide(top)); i++;
+        }
+        favBox.setVisibility(buttons.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private void renderGrid() {
@@ -560,15 +599,18 @@ public class HomeActivity extends Activity {
     }
 
     private void drawPlates(int w) {
-        final Theme th = t; final String k = (th.night ? "n" : "d") + Engraving.dayNumber() + "-" + w + "-" + th.contrast;
+        final Theme th = t; final Engraving.Look look = Engraving.look(this);
+        final String k = (th.night ? "n" : "d") + Engraving.dayNumber() + "-" + w + "-" + th.contrast + "-" + look.key();
         final int n = plateViews.size();
+        final int[] which = new int[n];
+        for (int i = 0; i < n && i < chapters.size(); i++) which[i] = Apps.plateIndex(chapters.get(i).name);
         plates.execute(() -> {
             File dir = new File(Theme.cache(this), "plates"); dir.mkdirs();
             for (int i = 0; i < n; i++) {
-                File f = new File(dir, k + "-" + i + ".png");
+                File f = new File(dir, k + "-" + which[i] + ".png");
                 Bitmap b = f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
                 if (b == null) {
-                    b = Engraving.plate(i, w, th, true);
+                    b = Engraving.plate(which[i], w, th, true, look);
                     try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } catch (Exception x) { Problems.note("HomeActivity.drawPlates", x); }
                 }
                 final Bitmap fb = b; final int fi = i;
@@ -794,7 +836,7 @@ public class HomeActivity extends Activity {
         sheet.addView(sc, Ui.fill());
         sheet.setVisibility(View.VISIBLE);
         sheet.setTranslationY(getResources().getDisplayMetrics().heightPixels);
-        sheet.animate().translationY(0).setDuration(320).setInterpolator(SHEET_IN).start();
+        sheet.animate().translationY(0).setDuration(Motion.ms(this, 320)).setInterpolator(SHEET_IN).start();
     }
 
     private TextView lettersHeadline;
@@ -855,9 +897,10 @@ public class HomeActivity extends Activity {
         int pw = t.dp(t.large() ? 70 : 92);   // the plate stays modest, so the apps come first at big sizes
         LinearLayout.LayoutParams ip = Ui.lp(pw, Math.round(pw * 1.6f)); ip.gravity = Gravity.CENTER_HORIZONTAL;
         col.addView(img, ip);
-        bg.execute(() -> { Bitmap b = Engraving.plate(i, pw, t, false); ui.post(() -> img.setImageBitmap(b)); });
+        final int pi = Apps.plateIndex(c.name); final Engraving.Look look = Engraving.look(this);
+        bg.execute(() -> { Bitmap b = Engraving.plate(pi, pw, t, false, look); ui.post(() -> img.setImageBitmap(b)); });
         col.addView(Ui.centered(Ui.caps(this, t, c.name, 30, t.ink)), Ui.wide(t.sdp(4)));
-        col.addView(Ui.centered(Ui.text(this, t, Engraving.flowerFor(i)[1] + " · " + Engraving.skyFor(i).name, 16, t.sepia, Theme.italic)), Ui.wide(t.sdp(4)));
+        col.addView(Ui.centered(Ui.text(this, t, Engraving.flowerFor(pi, look)[1] + " · " + Engraving.skyFor(pi, look).name, 16, t.sepia, Theme.italic)), Ui.wide(t.sdp(4)));
         TextView back = Ui.button(this, t, "‹ Back", v -> closeSheet());
         LinearLayout.LayoutParams bp = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); bp.gravity = Gravity.CENTER_HORIZONTAL; bp.topMargin = t.sdp(12);
         col.addView(back, bp);
@@ -865,19 +908,40 @@ public class HomeActivity extends Activity {
         col.addView(rule, rp);
         if (c.apps.isEmpty()) { TextView e = Ui.text(this, t, "Nothing here right now.", 19, t.sepia, Theme.regular); e.setPadding(t.dp(26), t.sdp(16), t.dp(26), 0); col.addView(e); }
         for (Apps.App a : c.apps) col.addView(appRow(a), Ui.wide());
+        // move an app to another chapter, hide one, or keep one on Home (Settings, Home and look)
+        TextView arrange = Ui.button(this, t, "Arrange this chapter", v -> startActivity(new Intent(this, AccessActivity.class)
+                .putExtra("page", AccessActivity.LOOK).putExtra("chapter", c.name)));
+        LinearLayout.LayoutParams ap = Ui.wide(t.sdp(22)); ap.leftMargin = ap.rightMargin = t.dp(26);
+        col.addView(arrange, ap);
         sc.addView(col, Ui.wide());
         sheet.addView(sc, Ui.fill());
         sheet.setVisibility(View.VISIBLE);
         sheet.setTranslationY(getResources().getDisplayMetrics().heightPixels);
-        sheet.animate().translationY(0).setDuration(320).setInterpolator(SHEET_IN).start();
+        sheet.animate().translationY(0).setDuration(Motion.ms(this, 320)).setInterpolator(SHEET_IN).start();
     }
 
     private void closeSheet() {
-        sheet.animate().translationY(getResources().getDisplayMetrics().heightPixels).setDuration(240).setInterpolator(SHEET_OUT)
+        sheet.animate().translationY(getResources().getDisplayMetrics().heightPixels).setDuration(Motion.ms(this, 240)).setInterpolator(SHEET_OUT)
                 .withEndAction(() -> { sheet.setVisibility(View.GONE); sheet.removeAllViews(); }).start();
     }
 
     // ------------------------------------------------------------------ time, weather, strip
+    /**
+     * The line under the clock: the date, or (Settings, Home and look) the time in words, "Ten past four, Tuesday
+     * afternoon". Never two lines: when the words won't fit they shorten to "Tuesday afternoon", then to the short date.
+     */
+    private String dateLine(Calendar d) {
+        String shortDate = DAYS[d.get(Calendar.DAY_OF_WEEK) - 1] + " " + d.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[d.get(Calendar.MONTH)];
+        String plain = t.huge() || (Care.on(this) && t.large()) ? shortDate : longDate();
+        if (!"words".equals(Theme.prefs(this).getString("dateLine", "date"))) return plain;
+        String day = DAYS[d.get(Calendar.DAY_OF_WEEK) - 1]; int h = d.get(Calendar.HOUR_OF_DAY);
+        int room = date.getWidth() - date.getPaddingLeft() - date.getPaddingRight();
+        if (room <= 0) { date.post(() -> { if (date.getWidth() > 0) date.setText(dateLine(Calendar.getInstance())); }); return plain; }   // not laid out yet: the date, then the words once it has its width
+        for (String s : new String[]{Clock.line(h, d.get(Calendar.MINUTE), day), Clock.dayAndPart(h, day)})
+            if (date.getPaint().measureText(s) <= room) return s;
+        return shortDate;
+    }
+
     private static final String[] MONTHS = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
     private static final String[] DAYS = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
     /** "Tuesday, the 24th of November" */
@@ -892,8 +956,7 @@ public class HomeActivity extends Activity {
         int h = d.get(Calendar.HOUR) == 0 ? 12 : d.get(Calendar.HOUR);
         String hm = h + ":" + String.format(Locale.US, "%02d", d.get(Calendar.MINUTE));
         if (time != null) time.setText(hm);
-        if (date != null) date.setText(t.huge() || (Care.on(this) && t.large()) ? DAYS[d.get(Calendar.DAY_OF_WEEK) - 1] + " " + d.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[d.get(Calendar.MONTH)]
-                : longDate());
+        if (date != null) date.setText(dateLine(d));
         if (greeting != null) {
             String n = Theme.prefs(this).getString("name", ""); int hh = d.get(Calendar.HOUR_OF_DAY);
             greeting.setVisibility(n.isEmpty() ? View.GONE : View.VISIBLE);
@@ -1070,6 +1133,7 @@ public class HomeActivity extends Activity {
             // keep the sheet exactly where the finger left it: the same place, measured from the new page
             float start = offset + (page - was) * w; offset = start;
             if (deck == this) tabColours(page);
+            if (velocity == 0 && Motion.calm(getContext())) anim = false;      // calmer motion: a tapped page appears in place (a swipe still glides on)
             if (!anim || w == 0) { offset = 0; layoutPages(); layers(false); settled(); return; }
             final float distance = Math.abs(start), dir = start > 0 ? -1 : 1;   // the sheet travels toward rest (offset 0)
             // the finger's speed along the way it's going (px/ms; a flick the other way carries nothing), then the glide (Motion)
