@@ -146,7 +146,7 @@ public class HomeActivity extends Activity {
         if (SetupActivity.needed(this)) startActivity(new Intent(this, SetupActivity.class));   // [onboarding] an unfinished setup comes back to the front
         if (!themeKey.equals(key(themeNow()))) build();
         hideBars();
-        renderCare(); renderPages(); Care.apply(this);
+        renderCare(); renderPages(); Care.apply(this); readPlan();
         try { getContentResolver().registerContentObserver(android.provider.CallLog.Calls.CONTENT_URI, true, callLog); } catch (Exception x) { Problems.note("HomeActivity.onResume", x); }
         ui.removeCallbacks(tick); ui.post(tick);
         if (Weather.stale(this)) bg.execute(() -> { if (Weather.refresh(this)) ui.post(() -> { updateWeather(); if (!themeKey.equals(key(themeNow()))) build(); }); });
@@ -915,6 +915,45 @@ public class HomeActivity extends Activity {
         renderWeatherPage();
     }
 
+    private Planner.Plan plan;
+    private boolean planOpen;       // "Change the times" was tapped: the steppers stay open across redraws          // tomorrow, from the calendar (read off the main thread in onResume)
+
+    /** Tomorrow's plan on the Weather page: the first thing in the calendar, when to leave, be up and be in bed. */
+    private void planCard() {
+        if (Care.on(this)) return;
+        weatherPage.addView(Ui.heading(this, t, "Tomorrow"));
+        if (checkSelfPermission(android.Manifest.permission.READ_CALENDAR) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            weatherPage.addView(Ui.button(this, t, "Plan tomorrow from the calendar", v -> requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, 41)), Ui.wide(t.sdp(6)));
+            return;
+        }
+        weatherPage.addView(Ui.text(this, t, plan == null ? "Nothing in the calendar tomorrow." : Planner.words(plan), 18, plan == null ? t.sepia : t.ink, Theme.regular), Ui.wide(t.sdp(4)));
+        android.content.SharedPreferences p = Theme.prefs(this);
+        LinearLayout times = Ui.column(this);
+        TextView change = Ui.button(this, t, "Change the times", v -> { planOpen = true; renderWeatherPage(); });
+        if (!planOpen) { weatherPage.addView(change, Ui.wide(t.sdp(8))); return; }
+        {
+            String[][] rows = {{"planTravel", "The way there", "min", "5", "180", "5"}, {"planReady", "Getting ready", "min", "15", "180", "15"}};
+            for (String[] r : rows) {
+                int[] val = {p.getInt(r[0], r[0].equals("planTravel") ? 30 : 60)};
+                TextView said = Ui.text(this, t, r[1] + ": " + val[0] + " " + r[2], 17, t.ink, Theme.regular);
+                int lo = Integer.parseInt(r[3]), hi = Integer.parseInt(r[4]), step = Integer.parseInt(r[5]);
+                TextView less = Steady.repeatable(Ui.button(this, t, "Less", x -> { val[0] = Math.max(lo, val[0] - step); p.edit().putInt(r[0], val[0]).apply(); said.setText(r[1] + ": " + val[0] + " " + r[2]); readPlan(); }));
+                TextView more = Steady.repeatable(Ui.button(this, t, "More", x -> { val[0] = Math.min(hi, val[0] + step); p.edit().putInt(r[0], val[0]).apply(); said.setText(r[1] + ": " + val[0] + " " + r[2]); readPlan(); }));
+                times.addView(said, Ui.wide(t.sdp(10))); times.addView(Ui.sideBySide(this, t, less, more), Ui.wide(t.sdp(4)));
+            }
+            float[] sl = {p.getFloat("planSleep", 8f)};
+            TextView said = Ui.text(this, t, "Sleep: " + Summary.hours(sl[0]), 17, t.ink, Theme.regular);
+            TextView less = Steady.repeatable(Ui.button(this, t, "Less", x -> { sl[0] = Math.max(5f, sl[0] - .5f); p.edit().putFloat("planSleep", sl[0]).apply(); said.setText("Sleep: " + Summary.hours(sl[0])); readPlan(); }));
+            TextView more = Steady.repeatable(Ui.button(this, t, "More", x -> { sl[0] = Math.min(11f, sl[0] + .5f); p.edit().putFloat("planSleep", sl[0]).apply(); said.setText("Sleep: " + Summary.hours(sl[0])); readPlan(); }));
+            times.addView(said, Ui.wide(t.sdp(10))); times.addView(Ui.sideBySide(this, t, less, more), Ui.wide(t.sdp(4)));
+        }
+        weatherPage.addView(times, Ui.wide());
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) { if (req == 41) readPlan(); }
+
+    private void readPlan() { bg.execute(() -> { Planner.Plan p = Planner.tomorrow(this); ui.post(() -> { plan = p; if (weatherPage != null) renderWeatherPage(); }); }); }
+
     private void renderWeatherPage() {
         weatherPage.removeAllViews();
         JSONObject j = Weather.cached(this), cur = j.optJSONObject("current");
@@ -933,6 +972,7 @@ public class HomeActivity extends Activity {
         }
         now.addView(what);
         weatherPage.addView(now, Ui.wide(t.sdp(18)));
+        planCard();
 
         weatherPage.addView(Ui.heading(this, t, "The next hours"));
         JSONObject hr = j.optJSONObject("hourly");

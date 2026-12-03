@@ -209,6 +209,12 @@ final class Summary {
         return c.equals(android.app.Notification.CATEGORY_REMINDER) || c.equals(android.app.Notification.CATEGORY_EVENT) || c.equals(android.app.Notification.CATEGORY_ALARM);
     }
 
+    /** "8 hours", "7 and a half hours". */
+    static String hours(float h) {
+        int whole = (int) Math.floor(h);
+        return h - whole >= .5f ? whole + " and a half hours" : whole + (whole == 1 ? " hour" : " hours");
+    }
+
     /** Numbers in words, as a letter would write them ("twenty-three"); past ninety-nine, "many". */
     static String number(int n) {
         String[] w = {"no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",

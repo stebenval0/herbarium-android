@@ -82,6 +82,13 @@ public class Checks {
                   + "<p>Caption</p><p class=\"x\">A second sentence, also long enough to be read as part of the article text.</p></article></html>";
           same("article paragraphs", Acta.paragraphs(page).size(), 2); }
 
+        { long nine = 9 * 3_600_000L;
+          Planner.Plan pl = Planner.plan("Lab", "Coates Hall", nine, 30, 60, 8f);
+          same("leave before the drive", pl.leave, nine - 30 * 60_000L);
+          same("up before getting ready", pl.up, nine - 90 * 60_000L);
+          same("eight hours of sleep", pl.bed, nine - 90 * 60_000L - 8 * 3_600_000L);
+          same("no place, no leaving time", Planner.plan("Call", "", nine, 30, 60, 8f).leave, 0L); }
+
         // ---- words people read
         same("numbers in words", Summary.number(7), "seven");
         same("teens", Summary.number(11), "eleven");
