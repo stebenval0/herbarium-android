@@ -56,6 +56,12 @@ for look in day night; do
       open -n $PKG/.DialActivity;                         shot dialpad
       open -n $PKG/.LockActivity --ez preview true;       shot lockface
       pair --es open settings;                            shot settings
+      pair --es open "settings:Calls";                    shot settings-calls
+      pair --es open "settings:People";                   shot settings-people
+      pair --es open "settings:Caretaken";                shot settings-caretaken
+      pair --es open "'settings:The computer'";           shot settings-computer
+      pair --es open acta;                                shot acta
+      pair --es open checkin;                             shot checkin
       open -n $PKG/.SetupActivity --ez list true;         shot setup
       $A shell input keyevent KEYCODE_HOME
     done

@@ -130,9 +130,13 @@ public class Pair extends BroadcastReceiver {
         if (i.hasExtra("caretaken")) { Care.set(c, i.getBooleanExtra("caretaken", false)); setResultData("caretaken"); return; }
         if (i.hasExtra("look")) { Theme.prefs(c).edit().putString("look", i.getStringExtra("look")).apply(); setResultData("look=" + i.getStringExtra("look")); return; }   // testing: "day", "night" or "auto"
         if (i.hasExtra("open")) {           // testing (tests/screens.sh): open a screen that isn't exported, by name
-            Class<?> k = "settings".equals(i.getStringExtra("open")) ? AccessActivity.class : null;
+            String which = i.getStringExtra("open");
+            Class<?> k = "settings".equals(which) || (which != null && which.startsWith("settings:")) ? AccessActivity.class
+                    : "acta".equals(which) ? ActaActivity.class : "checkin".equals(which) ? CheckIn.Page.class : null;
             if (k == null) { setResultData("open: unknown screen"); return; }
-            c.startActivity(new android.content.Intent(c, k).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); setResultData("open"); return;
+            android.content.Intent go = new android.content.Intent(c, k).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (which.startsWith("settings:")) go.putExtra("page", which.substring(9));       // one of the Settings pages, by its title
+            c.startActivity(go); setResultData("open"); return;
         }
         if (i.hasExtra("scale")) { Theme.prefs(c).edit().putFloat("scale", Math.max(1f, Math.min(3f, i.getFloatExtra("scale", 1f)))).apply(); setResultData("scale"); return; }
         String token = i.getStringExtra("token");

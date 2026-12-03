@@ -37,6 +37,7 @@ public class AccessActivity extends Activity {
         getWindow().setDecorFitsSystemWindows(false);
         // paper right up to the top edge, as everywhere else (without this the camera cut-out band shows black)
         getWindow().getAttributes().layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        page = getIntent().getStringExtra("page");        // straight to one page (the screenshot checks, or a link from elsewhere)
         build();
     }
     @Override protected void onResume() { super.onResume(); build(); }
