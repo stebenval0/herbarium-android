@@ -162,6 +162,15 @@ public class CallActivity extends Activity {
             TextView speaker = toggle("Speaker", spk, v -> InCall.speakerOn(!InCall.speaker()));
             TextView muteB = toggle("Mute", mute, v -> InCall.muteOn(!InCall.muted()));
             col.addView(t.large() ? stack(speaker, muteB) : Ui.pair(this, t, speaker, muteB), Ui.wide());
+            // quieter and louder, with how loud it is now (the phone's own side buttons do the same)
+            android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+            TextView level = Ui.centered(Ui.text(this, t, loudness(am), 17, t.sepia, Theme.regular));
+            TextView softer = Ui.button(this, t, "Quieter", v -> { VolumeCard.step(this, am, false); level.setText(loudness(am)); });
+            TextView louder = Ui.button(this, t, "Louder", v -> { VolumeCard.step(this, am, true); level.setText(loudness(am)); });
+            Steady.repeatable(softer); Steady.repeatable(louder);
+            softer.setContentDescription("Make the other person quieter"); louder.setContentDescription("Make the other person louder");
+            col.addView(Ui.sideBySide(this, t, softer, louder), Ui.wide(t.sdp(12)));
+            col.addView(level, Ui.wide(t.dp(4)));
             TextView kp = Ui.button(this, t, "Keypad", v -> { keypad = true; render(); });
             kp.setContentDescription("Show the number keys, for menus that say press 1");
             col.addView(kp, Ui.wide(t.sdp(12)));
@@ -182,6 +191,13 @@ public class CallActivity extends Activity {
             if (l != null && !l.isEmpty()) return l;
         }
         return new java.util.ArrayList<>();
+    }
+
+    /** "Loudness 4 of 7", from the call's own volume. */
+    private static String loudness(android.media.AudioManager am) {
+        if (am == null) return "";
+        int s = android.media.AudioManager.STREAM_VOICE_CALL;
+        return "Loudness " + am.getStreamVolume(s) + " of " + am.getStreamMaxVolume(s);
     }
 
     private float grow() { return 1 + (t.scale - 1) * .35f; }
