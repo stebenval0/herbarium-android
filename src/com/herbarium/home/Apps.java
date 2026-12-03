@@ -96,7 +96,10 @@ final class Apps {
     }
 
     /** Chapters: the person's own layout if saved, else the first phone's layout, else sorted by kind of app. Hidden apps left out. */
-    static List<Chapter> chapters(Context c, List<App> apps) {
+    static List<Chapter> chapters(Context c, List<App> apps) { return chapters(c, apps, hidden(c)); }
+
+    /** The same, with `hidden` left out (none, when the whole layout is about to be saved, hidden apps included). */
+    static List<Chapter> chapters(Context c, List<App> apps, Set<String> hidden) {
         Map<String, App> byKey = new HashMap<>();
         List<String> keys = new ArrayList<>();
         for (App a : apps) { byKey.put(a.key(), a); keys.add(a.key()); }
@@ -111,7 +114,7 @@ final class Apps {
         for (App a : apps) if (!place.containsKey(a.key()))
             fallback.put(a.key(), TvActivity.class.getName().equals(a.act) || ActaActivity.class.getName().equals(a.act) ? "Reading & TV" : guess(c, a, dialer, sms));
         List<Chapter> out = new ArrayList<>();
-        for (Map.Entry<String, List<String>> e : layout(keys, place, hidden(c), HIDDEN, fallback).entrySet()) {
+        for (Map.Entry<String, List<String>> e : layout(keys, place, hidden, HIDDEN, fallback).entrySet()) {
             Chapter ch = new Chapter(e.getKey());
             for (String k : e.getValue()) ch.apps.add(byKey.get(k));
             out.add(ch);
@@ -178,6 +181,18 @@ final class Apps {
         return place;
     }
 
+    /** Apps the person has hidden, or kept on Home, that are no longer on the phone: forgotten (from Settings, with every app read). */
+    static void forgetGone(Context c, List<App> all) {
+        Set<String> there = new HashSet<>();
+        for (App a : all) there.add(a.key());
+        List<String> favs = favourites(c); Set<String> hid = hidden(c);
+        if (favs.removeIf(k -> !there.contains(k))) setFavourites(c, favs);
+        if (hid.removeIf(k -> !there.contains(k))) { Theme.prefs(c).edit().putStringSet("hiddenApps", hid).apply(); changes++; }
+    }
+
+    /** Whether the chapters differ from how Herbarium sorted them. */
+    static boolean arranged(Context c) { return Theme.prefs(c).contains("chapters") || !hidden(c).isEmpty(); }
+
     static Set<String> hidden(Context c) { return new HashSet<>(Theme.prefs(c).getStringSet("hiddenApps", new HashSet<>())); }
 
     static List<String> favourites(Context c) {
@@ -192,7 +207,8 @@ final class Apps {
     static void move(Context c, String key, String chapter) {
         List<App> all = all(c);
         Map<String, List<String>> now = new LinkedHashMap<>();
-        for (Chapter ch : chapters(c, all)) { List<String> ks = new ArrayList<>(); for (App a : ch.apps) ks.add(a.key()); now.put(ch.name, ks); }
+        // hidden apps too, so that shown again, each goes back where it was
+        for (Chapter ch : chapters(c, all, new HashSet<>())) { List<String> ks = new ArrayList<>(); for (App a : ch.apps) ks.add(a.key()); now.put(ch.name, ks); }
         Map<String, String> place = snapshot(now, saved(c));
         place.put(key, chapter);
         Map<String, JSONArray> by = new LinkedHashMap<>();

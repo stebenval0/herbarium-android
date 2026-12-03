@@ -143,8 +143,8 @@ public class AccessActivity extends Activity {
         boolean dialer = rm != null && rm.isRoleHeld(RoleManager.ROLE_DIALER), screens = rm != null && rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING);
         row(col, TEXT, "Text at " + Math.round(t.scale * 100) + "%" + (t.steady ? ", steadier taps" : "") + (Keys.isDefault(this) ? ", Herbarium's keyboard" : "") + ".", null);
         int onHome = Apps.favourites(this).size();
-        row(col, LOOK, (Theme.prefs(this).contains("chapters") || Theme.prefs(this).contains("hiddenApps") ? "Arranged your way" : "Chapters as Herbarium sorted them")
-                + (onHome == 0 ? "" : ", " + Summary.count(onHome, "app") + " on Home") + ".", null);
+        row(col, LOOK, (Apps.arranged(this) ? "Arranged your way" : "Chapters as Herbarium sorted them")
+                + (onHome == 0 ? "" : onHome == 1 ? ", one app on Home" : ", " + Summary.number(onHome) + " apps on Home") + ".", null);
         row(col, CALLS, dialer ? "Calls come in on Herbarium's screen; " + (Calls.screening(this) ? "only people you know ring." : "everyone rings.") : null,
                 dialer || screens ? null : "Herbarium isn't handling calls yet. Open this to switch it on.");
         row(col, MESSAGES, Texts.isDefault(this) ? "Herbarium keeps the texts, sorted." : null, Texts.isDefault(this) ? null : "Another app keeps the texts.");
@@ -219,6 +219,7 @@ public class AccessActivity extends Activity {
         final String which = arranging;
         new Thread(() -> {
             java.util.List<Apps.App> all = Apps.all(this);
+            Apps.forgetGone(this, all);
             java.util.List<Apps.Chapter> chs = Apps.chapters(this, all);
             runOnUiThread(() -> {
                 if (isFinishing() || !LOOK.equals(page) || !java.util.Objects.equals(which, arranging)) return;
@@ -235,7 +236,7 @@ public class AccessActivity extends Activity {
     private void fillLook(LinearLayout col, SharedPreferences p, java.util.List<Apps.App> all, java.util.List<Apps.Chapter> chs) {
         java.util.Map<String, Apps.App> byKey = new java.util.HashMap<>();
         for (Apps.App a : all) byKey.put(a.key(), a);
-        if (Care.on(this)) col.addView(Ui.text(this, t, "Caretaken Home stays as it is. The chapters and the apps on Home are used if Caretaken is turned off; the plates, the line under the clock and calmer motion apply now.", 16, t.sepia, Theme.italic), Ui.wide(t.sdp(8)));
+        if (Care.on(this)) col.addView(Ui.text(this, t, "Caretaken Home stays as it is. The chapters, plates and apps on Home are used if Caretaken is turned off; the line under the clock and calmer motion apply now.", 16, t.sepia, Theme.italic), Ui.wide(t.sdp(8)));
 
         col.addView(Ui.heading(this, t, "On Home"));
         java.util.List<String> favs = Apps.favourites(this);
@@ -299,7 +300,7 @@ public class AccessActivity extends Activity {
         col.addView(Ui.toggle(this, t, "Calmer motion", "Pages and lists appear in place instead of sliding in.", calm,
                 v -> { p.edit().putBoolean("calm", !calm).apply(); rebuild(); }));
 
-        if (p.contains("chapters") || p.contains("hiddenApps")) {
+        if (Apps.arranged(this)) {
             col.addView(Ui.heading(this, t, "Start again"));
             col.addView(Ui.confirming(this, t, "Put the chapters back as they were",
                     "Every app goes back to the chapter Herbarium chose, and hidden apps come back. The apps on Home stay.", "Keep my chapters", "Put them back",
@@ -330,7 +331,7 @@ public class AccessActivity extends Activity {
             String k = a.key();
             LinearLayout r = card();
             r.addView(Ui.wholeWords(Ui.text(this, t, a.label, 20, t.ink, Theme.semi), 14));
-            TextView move = Ui.button(this, t, k.equals(moving) ? "Not now" : "Move to\u2026", v -> { moving = k.equals(moving) ? null : k; rebuild(); });
+            TextView move = Ui.button(this, t, k.equals(moving) ? "Close the list" : "Move to\u2026", v -> { moving = k.equals(moving) ? null : k; rebuild(); });
             TextView hide = Ui.button(this, t, "Hide", v -> {
                 Apps.hide(this, k, true); moving = null;
                 lastChange = new String[]{a.label + " is hidden. \u201cFind an app\u201d still finds it.", k, ""}; rebuild();
@@ -366,6 +367,7 @@ public class AccessActivity extends Activity {
             Steady.Action a = v -> { pick.accept(o[0]); rebuild(); };
             TextView b = current.equals(o[0]) ? Ui.primary(this, t, o[1], a) : Ui.button(this, t, o[1], a);
             if (t.large()) { row.addView(b, Ui.wide(row.getChildCount() == 0 ? 0 : t.sdp(8))); continue; }
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, t.btn(13));          // as the day and night buttons, so two fit side by side
             LinearLayout.LayoutParams w = Ui.weight(); w.setMargins(t.dp(3), 0, t.dp(3), 0);
             row.addView(b, w);
         }

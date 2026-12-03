@@ -233,6 +233,11 @@ public class Checks {
             snap.put("fdroid", "Other");
             check("a placed built-in hidden app shows", Apps.layout(keys, snap, none, builtin, fb).get("Other").contains("fdroid"));
             java.util.Set<String> hid = new java.util.HashSet<>(java.util.Collections.singletonList("camera"));
+            // hidden, then another app moved (the layout saved whole, hidden apps included), then shown again: back in its own chapter
+            java.util.Map<String, String> mine = new java.util.HashMap<>(); mine.put("camera", "House");
+            java.util.Map<String, java.util.List<String>> withHidden = Apps.layout(keys, mine, none, builtin, fb);
+            java.util.Map<String, String> after = Apps.snapshot(withHidden, new java.util.HashMap<>()); after.put("game", "Money");
+            check("a hidden app keeps its chapter through a move", Apps.layout(keys, after, none, builtin, fb).get("House").contains("camera"));
             check("a hidden app leaves its chapter", !Apps.layout(keys, snap, hid, builtin, fb).containsKey("Camera"));
             java.util.List<String> favs = new java.util.ArrayList<>();
             for (String k : new String[]{"a", "b", "c", "d", "e"}) favs = Apps.toggle(favs, k, 4);
