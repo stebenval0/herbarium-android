@@ -67,6 +67,8 @@ public class Checks {
         same("check-in, no answer", CheckIn.text("", "none"), "Herbarium check-in: no answer today.");
         same("check-in with no name set", CheckIn.text(null, "well"), "Herbarium check-in: They say they're well today.");
 
+        same("the helper hears of an emergency call", InCall.emergencyText("Ann", "911"), "Herbarium: Ann just called 911 (emergency).");
+
         // ---- words people read
         same("numbers in words", Summary.number(7), "seven");
         same("teens", Summary.number(11), "eleven");

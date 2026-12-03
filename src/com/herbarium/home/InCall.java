@@ -4,6 +4,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
 import android.telecom.Call;
 import android.telecom.CallAudioState;
@@ -53,7 +54,15 @@ public class InCall extends InCallService {
         try {      // an emergency number going out: every call rings for the next hour (they may call back from any number)
             android.net.Uri hd = c.getDetails().getHandle();
             android.telephony.TelephonyManager tm = getSystemService(android.telephony.TelephonyManager.class);
-            if (c.getDetails().getCallDirection() == Call.Details.DIRECTION_OUTGOING && hd != null && tm != null && tm.isEmergencyNumber(hd.getSchemeSpecificPart())) Calls.emergencyDialled(this);
+            if (c.getDetails().getCallDirection() == Call.Details.DIRECTION_OUTGOING && hd != null && tm != null && tm.isEmergencyNumber(hd.getSchemeSpecificPart())) {
+                Calls.emergencyDialled(this);
+                // the helper hears about it too, after the call is already going out (never instead of it)
+                if (Care.on(this) || Care.callsOnly(this)) {
+                    String words = emergencyText(Theme.prefs(this).getString("name", ""), hd.getSchemeSpecificPart());
+                    Context app = getApplicationContext();
+                    new Thread(() -> Report.sms(app, words)).start();
+                }
+            }
         } catch (Exception x) { Problems.note("InCall.onCallAdded", x); }
         show();
         changed();
@@ -147,6 +156,12 @@ public class InCall extends InCallService {
     }
 
     // ------------------------------------------------------------------ what the call screen asks for
+    /** What the helper gets when an emergency number is called (checked in tests/Checks.java). */
+    static String emergencyText(String who, String number) {
+        String name = who == null || who.trim().isEmpty() ? "This phone" : who.trim();
+        return "Herbarium: " + name + " just called " + number + " (emergency).";
+    }
+
     static void answer(Call c) { Announce.stop(); if (c != null) c.answer(android.telecom.VideoProfile.STATE_AUDIO_ONLY); }
     static void decline(Call c) { Announce.stop(); if (c != null) c.reject(false, null); }
     static void hangUp(Call c) { if (c != null) c.disconnect(); }
