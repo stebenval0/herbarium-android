@@ -6,18 +6,18 @@ Things Herbarium decided on purpose stay: Home never scrolls, no Recent list in 
 
 ## Before any publish
 
-- [ ] Merge `calls-only` into `main`.
+- [ ] Merge `next` (holds all of `calls-only`) into `main`.
 - [ ] Test the new-contact alert live: save a test contact on the phone, check the helper gets the text, then delete the contact.
 
 ## Phase 1: small and safe (about 8 hours)
 
 - [x] One label size across the 2 x 2 Home block, and across the two buttons in each letter. Today each button shrinks its own word, so Emergency ends up near 21 sp beside Phone at 36. Take the smallest size any of them needs and set it on all, as `HomeActivity.buildTabs` does for the tabs (`CarePages.fillFeed`, `CarePages.twoToOne`). 1 to 2 h.
 - [x] Dial pad: draw Call outlined in sepia while the number is empty, filled once there is a digit. Keep the message for a tap anyway and for TalkBack (`DialActivity.show`). 1 h.
-- [ ] (Open and Emergency now share one label size; the 2:1 split is not done) Lock screen: with a call waiting at large sizes, give Open about two thirds of the row and Emergency the rest, instead of equal halves (`LockActivity`). 0.5 h.
+- [x] (Settled the other way: Emergency is the longer word, so it gets the wider part and both labels stay at one large size) Lock screen: with a call waiting at large sizes, give Open about two thirds of the row and Emergency the rest, instead of equal halves (`LockActivity`). 0.5 h.
 - [x] "Clear them all" (shade and summary sheet) clears everything at once with no way back. Add an undo in place of the cleared cards, or a confirmation with the safe choice first (`Shade`, `HomeActivity.openNotes`). 1 to 2 h.
 - [x] Helper hold: show how much of the 3 seconds is left, and vibrate briefly when settings open (`HomeActivity.buildHome`). 1 h.
 - [x] Contrast: the day gold fill #9a7428 under the light label is 3.63:1; about #86651f reaches 4.58:1. Sage #4f735a on paper is 4.21:1; about #4a6d55 reaches 4.59:1. Check night mode too (`Theme`, `Ui.primary`). 1 h.
-- [ ] One name per thing once chosen (question 1): Home says "Texts", the page and 1.0 tile say "Messages", a card is "A letter"; people are "People", "Contacts" and "Everyone" in different places (`CarePages`, `HomePages`, content descriptions). 1 h.
+- [x] (Messages, People, a text card is a letter) One name per thing once chosen (question 1): Home says "Texts", the page and 1.0 tile say "Messages", a card is "A letter"; people are "People", "Contacts" and "Everyone" in different places (`CarePages`, `HomePages`, content descriptions). 1 h.
 
 ## Phase 2: new behaviour, still contained (about 3 to 4 days)
 

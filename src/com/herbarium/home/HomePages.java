@@ -80,7 +80,7 @@ final class HomePages {
                     }
                 }
                 if (!everyone.isEmpty()) {
-                    col.addView(Ui.heading(a, t, "Everyone"));
+                    col.addView(Ui.heading(a, t, "People"));
                     char letter = 0;
                     for (CarePages.Person p : everyone) {
                         char first = Character.toUpperCase(p.name.charAt(0));
@@ -92,7 +92,7 @@ final class HomePages {
                         col.addView(CarePages.callRow(a, t, p, "Call", null), Ui.wide(t.sdp(8)));
                     }
                 } else if (a.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED)
-                    col.addView(Ui.text(a, t, "Let Herbarium see contacts (Settings → Calls) and everyone you know appears here.", 17, t.sepia, Theme.italic), Ui.wide(t.sdp(16)));
+                    col.addView(Ui.text(a, t, "Let Herbarium see the contacts (Settings → Calls) and everyone you know appears here.", 17, t.sepia, Theme.italic), Ui.wide(t.sdp(16)));
             });
         });
     }

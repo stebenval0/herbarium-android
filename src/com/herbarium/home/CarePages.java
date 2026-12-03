@@ -50,7 +50,7 @@ final class CarePages {
             // big text: the newest call to return in full, the others counted (all of them are on the Calls page)
             int show = t.large() ? 1 : waiting.size();
             for (int i = 0; i < show; i++) box.addView(missedCard(a, t, waiting.get(i), refresh), Ui.wide(t.sdp(10)));
-            if (waiting.size() > show) box.addView(Ui.text(a, t, "and " + Summary.count(waiting.size() - show, "other call") + " to return (Contacts)", 17, t.sepia, Theme.italic), Ui.wide(t.sdp(6)));
+            if (waiting.size() > show) box.addView(Ui.text(a, t, "and " + Summary.count(waiting.size() - show, "other call") + " to return (People)", 17, t.sepia, Theme.italic), Ui.wide(t.sdp(6)));
         } else if (!Missed.canRead(a)) {
             box.addView(Ui.text(a, t, "Missed calls will show here once Herbarium may see them (Settings → Caretaken).", 16, t.sepia, Theme.italic), Ui.wide(t.sdp(8)));
         }
@@ -80,7 +80,7 @@ final class CarePages {
         else box.addView(new View(a), Ui.lp(1, t.dp(14)));
         TextView phone = tile(a, t, "Phone", "Dial a number", v -> open(a, Apps.dialer(a), new Intent(Intent.ACTION_DIAL)));
         TextView msgs = tile(a, t, "Messages", "Read and send texts", v -> open(a, Apps.messages(a), Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MESSAGING)));
-        TextView people = tile(a, t, "Contacts", "Everyone you know", v -> everyone.run());   // Herbarium's own list, never Android's Contacts app
+        TextView people = tile(a, t, "People", "Everyone you know", v -> everyone.run());   // Herbarium's own list, never Android's Contacts app
         TextView vm = tile(a, t, "Voicemail", "Listen to messages people left", v -> DialActivity.voicemail(a));
         // two to a row (short words fit at any size), so the whole of Home fits on the screen
         box.addView(Ui.sideBySide(a, t, phone, msgs), Ui.wide(t.sdp(4)));
@@ -145,7 +145,7 @@ final class CarePages {
         box.addView(ornament(a, t), Ui.wide(t.dp(10)));
         float size = 18;
         TextView phone = big(Ui.button(a, t, "Phone", v -> open(a, Apps.dialer(a), new Intent(Intent.ACTION_DIAL))), t, size);
-        TextView msgs = big(Ui.button(a, t, "Texts", v -> open(a, Apps.messages(a), Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MESSAGING))), t, size);
+        TextView msgs = big(Ui.button(a, t, "Messages", v -> open(a, Apps.messages(a), Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MESSAGING))), t, size);
         msgs.setContentDescription("Messages");
         TextView all = big(Ui.button(a, t, "People", v -> everyone.run()), t, size);
         all.setContentDescription("Everyone you know, with a Call button each");
@@ -480,7 +480,7 @@ final class CarePages {
         List<Person> all = people(a, false);
         if (all.isEmpty()) {
             col.addView(Ui.centered(Ui.body(a, t, a.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
-                    ? "No contacts yet. Add people in Contacts and they'll appear here." : "Let Herbarium see contacts (Settings → Calls) and everyone you know appears here.", 19)), Ui.wide(t.sdp(20)));
+                    ? "Nobody here yet. A helper adds people in Settings → People." : "Let Herbarium see the contacts (Settings → Calls) and everyone you know appears here.", 19)), Ui.wide(t.sdp(20)));
             return;
         }
         char letter = 0;

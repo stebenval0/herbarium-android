@@ -80,10 +80,10 @@ public class AccessActivity extends Activity {
             if (!getSystemService(android.app.NotificationManager.class).isNotificationPolicyAccessGranted())
                 col.addView(Ui.button(this, t, "Let Herbarium keep the ringer on", v -> startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))), Ui.wide(t.sdp(10)));
             // the texts the phone's Messages app keeps out of sight (numbers not in the contacts)
-            col.addView(Ui.heading(this, t, "Texts"));
+            col.addView(Ui.heading(this, t, "Messages"));
             col.addView(Ui.text(this, t, "His Messages app shows only people in the contacts. Every text, including the hidden ones, can be read here.", 17, t.sepia, Theme.regular));
             if (checkSelfPermission(Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
-                col.addView(Ui.button(this, t, "See all texts", v -> startActivity(new Intent(this, MessagesActivity.class).putExtra("helper", true))), Ui.wide(t.sdp(10)));
+                col.addView(Ui.button(this, t, "See all messages", v -> startActivity(new Intent(this, MessagesActivity.class).putExtra("helper", true))), Ui.wide(t.sdp(10)));
             else col.addView(Ui.button(this, t, "Let Herbarium read texts", v -> requestPermissions(new String[]{Manifest.permission.READ_SMS}, 6)), Ui.wide(t.sdp(10)));
             // the evening report to a helper
             col.addView(Ui.heading(this, t, "Report"));
@@ -218,7 +218,7 @@ public class AccessActivity extends Activity {
         RoleManager rm = getSystemService(RoleManager.class);
 
         // ---------------- texts
-        col.addView(Ui.heading(this, t, "Texts"));
+        col.addView(Ui.heading(this, t, "Messages"));
         if (Texts.isDefault(this)) {
             col.addView(Ui.text(this, t, Care.on(this) ? "Herbarium keeps the texts. Only people you know are shown; links are taken out, and codes, offers and strangers are kept for helpers."
                     : "Herbarium keeps the texts, sorted into people, codes, updates, unknown numbers and offers.", 17, t.sepia, Theme.regular));

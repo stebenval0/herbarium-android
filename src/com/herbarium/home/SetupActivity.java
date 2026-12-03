@@ -510,7 +510,7 @@ public class SetupActivity extends Activity {
     }
 
     private void itemTexts(LinearLayout col) {
-        title(col, "Texts");
+        title(col, "Messages");
         say(col, care() ? "Herbarium becomes the phone's texting app. " + them() + " sees only texts from people they know, in big letters, with links taken out (the commonest way in for scams). "
                 + "Codes, offers and strangers are kept for helpers and never shown. Replies can be spoken."
                 : "Herbarium becomes the phone's texting app: people first, codes shown large, offers folded away, and replies you can speak.");
@@ -752,7 +752,7 @@ public class SetupActivity extends Activity {
         LinearLayout col = page(6, null);
         String n = p.getString("name", "").trim();
         title(col, n.isEmpty() ? "It's ready" : "Ready for " + n);
-        say(col, "Hand the phone over. The home screen shows calls to return first, then the favourite people, then Phone, Messages and Contacts.");
+        say(col, "Hand the phone over. The home screen shows calls to return first, then the favourite people, then Phone, Messages and People.");
         if (Care.hasPin(this)) small(col, "To change anything later: on the home screen, touch and hold \"For helpers\" for three seconds, then type the helper PIN.");
         col.addView(Ui.primary(this, t, n.isEmpty() ? "Open the home screen" : "Hello, " + n, v -> finishSetup()), Ui.wide(t.sdp(26)));
     }
