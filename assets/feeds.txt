@@ -1,0 +1,8 @@
+# Acta Diurna's papers: one per line, as  Name | RSS or Atom address
+# The same format as the computer's feeds.txt, so one list can serve both.
+The world this week | https://www.economist.com/the-world-this-week/rss.xml
+World | https://feeds.bbci.co.uk/news/world/rss.xml
+United States | https://feeds.npr.org/1001/rss.xml
+Science | https://www.nature.com/nature.rss
+Technology | https://feeds.arstechnica.com/arstechnica/index
+R | https://www.r-bloggers.com/feed/

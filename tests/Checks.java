@@ -69,6 +69,19 @@ public class Checks {
 
         same("the helper hears of an emergency call", InCall.emergencyText("Ann", "911"), "Herbarium: Ann just called 911 (emergency).");
 
+        // ---- Acta Diurna: feeds and article text
+        { java.util.List<Acta.Paper> ps = Acta.papers("# papers\nWorld | https://example.org/rss\nbroken line\nAtom | https://example.org/atom\n");
+          same("two papers read", ps.size(), 2); same("paper name", ps.get(0).name, "World");
+          String rss = "<rss><channel><title>Paper</title><item><title><![CDATA[Rain &amp; wind]]></title><link>https://example.org/a</link><description>&lt;p&gt;Wet.&lt;/p&gt;</description></item>"
+                  + "<item><title>No link</title></item></channel></rss>";
+          java.util.List<Acta.Story> st = Acta.stories(rss, 10);
+          same("rss stories", st.size(), 1); same("rss title", st.get(0).title, "Rain & wind"); same("rss summary", st.get(0).summary, "Wet.");
+          String atom = "<feed><entry><title>Atom story</title><link rel=\"alternate\" href=\"https://example.org/b\"/><summary>Short.</summary></entry></feed>";
+          same("atom link", Acta.stories(atom, 10).get(0).link, "https://example.org/b");
+          String page = "<html><nav><p>Home News Sport Weather and many other menu words here</p></nav><article><p>The first real sentence of the story is long enough to count here.</p>"
+                  + "<p>Caption</p><p class=\"x\">A second sentence, also long enough to be read as part of the article text.</p></article></html>";
+          same("article paragraphs", Acta.paragraphs(page).size(), 2); }
+
         // ---- words people read
         same("numbers in words", Summary.number(7), "seven");
         same("teens", Summary.number(11), "eleven");

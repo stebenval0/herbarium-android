@@ -67,6 +67,7 @@
         <service android:name=".Dream" android:exported="true" android:label="Herbarium" android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter><action android:name="android.service.dreams.DreamService"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
         </service>
+        <activity android:name=".ActaActivity" android:exported="false" android:screenOrientation="portrait" android:label="Acta Diurna" android:taskAffinity="com.herbarium.home.acta"/>
         <activity android:name=".TvActivity" android:exported="false" android:screenOrientation="portrait" android:label="Television" android:taskAffinity="com.herbarium.home.tv"/>
         <activity android:name=".NotNowActivity" android:exported="false" android:excludeFromRecents="true"
             android:launchMode="singleInstance" android:taskAffinity="com.herbarium.home.notnow" android:screenOrientation="portrait"/>
