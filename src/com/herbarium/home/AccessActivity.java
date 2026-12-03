@@ -248,10 +248,11 @@ public class AccessActivity extends Activity {
         for (String k : favs) {
             Apps.App a = byKey.get(k);
             android.content.pm.ShortcutInfo sc = kept.get(k);
-            if (a == null && sc == null) continue;
+            if (a == null && sc == null && !k.startsWith(Daily.SHORTCUT)) continue;
             shown++;
             LinearLayout r = card();
-            r.addView(Ui.wholeWords(Ui.text(this, t, a != null ? a.label : Daily.homeLabel(this, sc), 20, t.ink, Theme.semi), 14));
+            String name = a != null ? a.label : sc != null ? Daily.homeLabel(this, sc) : Daily.label(this, Daily.pkgOf(k)) + ": a shortcut it no longer offers";   // (or Clausus is holding it back)
+            r.addView(Ui.wholeWords(Ui.text(this, t, name, 20, t.ink, Theme.semi), 14));
             r.addView(Ui.button(this, t, "Take off Home", v -> { Apps.setFavourites(this, Apps.toggle(Apps.favourites(this), k, Apps.MOST_ON_HOME)); rebuild(); }), Ui.wide(t.sdp(8)));
             col.addView(r, Ui.wide(t.sdp(10)));
         }

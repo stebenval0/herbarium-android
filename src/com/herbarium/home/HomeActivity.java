@@ -182,7 +182,8 @@ public class HomeActivity extends Activity {
     private String key(Theme t) {
         android.content.SharedPreferences p = Theme.prefs(this);
         return t.night + "|" + t.scale + "|" + t.contrast + "|" + t.steady + "|" + Engraving.dayNumber() + "|" + Care.on(this)
-                + "|" + p.getBoolean("platesFixed", false) + "|" + p.getString("dateLine", "date");
+                + "|" + p.getBoolean("platesFixed", false) + "|" + p.getString("dateLine", "date")
+                + "|" + Daily.on(this, Daily.MUSIC) + Daily.on(this, Daily.LIVE) + Daily.on(this, Daily.SHORTCUTS) + Daily.on(this, Daily.REPLY);
     }
 
     private void hideBars() {
@@ -692,7 +693,7 @@ public class HomeActivity extends Activity {
             }
             results.addView(r, Ui.wide());
         }
-        if (q.length() >= 3 && !Care.on(this)) {         // not an app? the encyclopedia may know it
+        if (q.length() >= 3 && !Care.on(this) && Daily.allowed(this, Daily.WIKIPEDIA)) {         // not an app? the encyclopedia may know it
             String typed = seek.getText().toString().trim();
             TextView look = Ui.button(this, t, "Look up \u201c" + typed + "\u201d in the encyclopedia", v -> startActivity(new Intent(this, EncyclopediaActivity.class).putExtra("q", typed)));
             Ui.ellipsize(look, 2);
@@ -904,7 +905,7 @@ public class HomeActivity extends Activity {
         String d = g.cardDetail();
         if (!d.isEmpty()) card.addView(Ui.ellipsize(Ui.text(this, t, d, 18, t.sepia, Theme.regular), 4), Ui.wide(t.sdp(4)));
         TextView open = Ui.button(this, t, g.latest().key.startsWith(Notes.MISSED) ? "Call back" : "Open", v -> { Notes.open(this, n); for (Notes.Note x : g.notes) Notes.dismiss(this, x.key); closeSheet(); });
-        boolean read = Daily.on(this, Daily.REPLY) && Notes.canMarkRead(n);
+        boolean read = Daily.on(this, Daily.REPLY) && Notes.canMarkRead(n) && Daily.allowed(this, n.pkg);
         TextView done = Ui.button(this, t, read ? "Mark read" : "Clear", v -> { if (read) Notes.markRead(this, n); for (Notes.Note x : g.notes) Notes.dismiss(this, x.key); putAway(card); });
         card.addView(Ui.pair(this, t, open, done), Ui.wide(t.sdp(10)));
         if (Daily.on(this, Daily.REPLY) && Notes.canReply(this, n) && Daily.allowed(this, n.pkg)) {     // answer here, through the app's own Reply

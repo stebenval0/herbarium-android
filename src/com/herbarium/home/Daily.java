@@ -37,6 +37,7 @@ import java.util.Map;
 final class Daily {
     private Daily() {}
 
+    static final String WIKIPEDIA = "org.wikipedia";
     static final String MUSIC = "music", SHORTCUTS = "shortcuts", LIVE = "live", REPLY = "reply";
 
     static boolean on(Context c, String part) { return Theme.prefs(c).getBoolean("daily." + part, !Care.on(c)); }
@@ -225,6 +226,14 @@ final class Daily {
         return out;
     }
 
+    /** Pin the package's shortcuts that are kept on Home (the whole set for that app: pinning replaces it), unpinning the rest. */
+    static void pin(Context c, String pkg, List<String> favourites) {
+        if (!canShortcut(c)) return;
+        List<String> ids = new ArrayList<>();
+        for (String k : favourites) if (k.startsWith(SHORTCUT) && pkg.equals(pkgOf(k))) ids.add(k.substring(k.indexOf('/') + 1));
+        try { c.getSystemService(LauncherApps.class).pinShortcuts(pkg, ids, Process.myUserHandle()); } catch (Exception x) { Problems.note("Daily.pin", x); }
+    }
+
     static void start(Context c, ShortcutInfo s, android.view.View from) {
         try {
             android.os.Bundle opts = from != null && from.getWidth() > 0
@@ -299,7 +308,7 @@ final class Daily {
         LiveLines(Context c, Theme t) { super(c); this.t = t; setOrientation(VERTICAL); setVisibility(GONE); }
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            getContext().registerReceiver(changed, new IntentFilter(Notes.CHANGED), Context.RECEIVER_NOT_EXPORTED);
+            getContext().registerReceiver(changed, new IntentFilter(Notes.LIVE_CHANGED), Context.RECEIVER_NOT_EXPORTED);
             render();
         }
         @Override protected void onDetachedFromWindow() { try { getContext().unregisterReceiver(changed); } catch (Exception ignored) { /* not registered */ } super.onDetachedFromWindow(); }

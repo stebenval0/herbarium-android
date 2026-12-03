@@ -26,6 +26,8 @@ import java.util.Map;
  */
 public class Notes extends NotificationListenerService {
     static final String CHANGED = "com.herbarium.home.NOTES_CHANGED";
+    /** The live lines changed (their own signal: a timer or directions update every few seconds, and the summary needn't redraw). */
+    static final String LIVE_CHANGED = "com.herbarium.home.LIVE_CHANGED";
     static volatile Notes instance;
     /** Open actions for notifications seen since the app started (they can't be saved to disk). */
     static final Map<String, PendingIntent> OPEN = new HashMap<>();
@@ -173,6 +175,7 @@ public class Notes extends NotificationListenerService {
     // ---------------------------------------------------------------- listening
     @Override public void onListenerConnected() {
         instance = this;
+        LIVE.clear();             // (anything that ended while Herbarium wasn't listening is gone; what's still running comes back below)
         try { for (StatusBarNotification s : getActiveNotifications()) take(s); } catch (Exception x) { Problems.note("Notes.onListenerConnected", x); }
     }
     @Override public void onListenerDisconnected() { instance = null; }
@@ -194,7 +197,7 @@ public class Notes extends NotificationListenerService {
 
     @Override public void onNotificationRemoved(StatusBarNotification s) {
         AlarmActivity.ended(this, s.getKey());
-        if (LIVE.remove(s.getKey()) != null) sendBroadcast(new Intent(CHANGED).setPackage(getPackageName()));
+        if (LIVE.remove(s.getKey()) != null) sendBroadcast(new Intent(LIVE_CHANGED).setPackage(getPackageName()));
     }
 
     @Override public void onNotificationPosted(StatusBarNotification s) {
@@ -212,7 +215,9 @@ public class Notes extends NotificationListenerService {
         if (ongoing && Daily.liveWorthy(s.getPackageName(), cat)) {          // the next turn, a ride on its way, a timer: one line on Home while it lasts
             CharSequence lt = n.extras.getCharSequence(Notification.EXTRA_TITLE), lx = n.extras.getCharSequence(Notification.EXTRA_TEXT);
             Live l = new Live(s.getKey(), s.getPackageName(), label(s.getPackageName()), str(lt), str(lx), n.contentIntent, s.getPostTime());
-            if (!l.line().isEmpty()) { LIVE.put(s.getKey(), l); sendBroadcast(new Intent(CHANGED).setPackage(getPackageName())); }
+            Live was = LIVE.get(s.getKey());
+            if (l.line().isEmpty()) { if (LIVE.remove(s.getKey()) != null) sendBroadcast(new Intent(LIVE_CHANGED).setPackage(getPackageName())); }
+            else { LIVE.put(s.getKey(), l); if (was == null || !was.line().equals(l.line())) sendBroadcast(new Intent(LIVE_CHANGED).setPackage(getPackageName())); }
             return;
         }
         if (ongoing || Notification.CATEGORY_TRANSPORT.equals(cat) || Notification.CATEGORY_PROGRESS.equals(cat) || Notification.CATEGORY_SERVICE.equals(cat)) return;

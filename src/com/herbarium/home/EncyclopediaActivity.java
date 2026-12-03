@@ -157,7 +157,7 @@ public class EncyclopediaActivity extends Activity {
         bg.execute(() -> {
             String json = fetch(Wiki.articleUrl(title));
             String text = null, real = title;
-            try {
+            if (json != null) try {
                 JSONObject page = new JSONObject(json).getJSONObject("query").getJSONArray("pages").getJSONObject(0);
                 text = page.optString("extract", null); real = page.optString("title", title);
             } catch (Exception x) { Problems.note("Encyclopedia.read", x); }

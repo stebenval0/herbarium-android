@@ -82,7 +82,8 @@ final class Apps {
             for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_DIAL), 0)) replaced.add(r.activityInfo.packageName);
         }
         out.add(new App(c.getPackageName(), ActaActivity.class.getName(), "Acta Diurna"));
-        out.add(new App(c.getPackageName(), EncyclopediaActivity.class.getName(), "Encyclopedia"));   // Wikipedia's articles, read in Herbarium     // the day's papers, read in Herbarium
+        if (Daily.allowed(c, Daily.WIKIPEDIA))      // (not while Clausus is holding the Wikipedia app back)
+            out.add(new App(c.getPackageName(), EncyclopediaActivity.class.getName(), "Encyclopedia"));   // Wikipedia's articles, read in Herbarium     // the day's papers, read in Herbarium
         if (android.os.Build.VERSION.SDK_INT >= 31) out.add(new App(c.getPackageName(), TvActivity.class.getName(), "Television"));   // (its Bluetooth permissions are Android 12+)   // Bluetooth: works when the Wi-Fi doesn't
         replaced.remove(c.getPackageName());
         replaced.remove("com.google.android.contacts"); replaced.remove("com.android.contacts");   // Contacts also dials; keep it
@@ -203,7 +204,13 @@ final class Apps {
         return out;
     }
 
-    static void setFavourites(Context c, List<String> keys) { Theme.prefs(c).edit().putString("homeApps", String.join("\n", keys)).apply(); changes++; }
+    static void setFavourites(Context c, List<String> keys) {
+        List<String> before = favourites(c);
+        Theme.prefs(c).edit().putString("homeApps", String.join("\n", keys)).apply(); changes++;
+        Set<String> pkgs = new HashSet<>();                 // shortcuts kept on Home are pinned, so a recent one doesn't rotate away
+        for (List<String> l : java.util.Arrays.asList(before, keys)) for (String k : l) if (k.startsWith(Daily.SHORTCUT)) pkgs.add(Daily.pkgOf(k));
+        if (!pkgs.isEmpty()) { Context app = c.getApplicationContext(); new Thread(() -> { for (String p : pkgs) Daily.pin(app, p, keys); }, "pin").start(); }
+    }
 
     /** Put an app in another chapter. The first change writes down the whole layout, so nothing else moves. */
     static void move(Context c, String key, String chapter) {

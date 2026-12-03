@@ -111,7 +111,8 @@ final class Shade {
         int hr = d.get(java.util.Calendar.HOUR) == 0 ? 12 : d.get(java.util.Calendar.HOUR);
         col.addView(Ui.centered(Ui.text(s, t, hr + ":" + String.format(java.util.Locale.US, "%02d", d.get(java.util.Calendar.MINUTE)), 48, t.ink, Theme.regular)));
         col.addView(Ui.centered(Ui.caps(s, t, Weather.line(s), 14, t.sepia)), Ui.wide(t.sdp(4)));
-        col.addView(new Daily.Playing(s, t), Ui.wide(t.sdp(14)));             // what's playing (empty when nothing is)
+        Daily.Playing playing = new Daily.Playing(s, t); playing.opens = false;   // what's playing (empty when nothing is); the controls only, the panel stays
+        col.addView(playing, Ui.wide(t.sdp(14)));
 
         // big controls, two to a row
         LinearLayout grid = Ui.column(s);
