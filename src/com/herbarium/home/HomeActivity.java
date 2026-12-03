@@ -226,17 +226,21 @@ public class HomeActivity extends Activity {
             nuntius = new NuntiusPage(this, t, ncol, bg, ui);
             deck.addPage(nsc); NUNTIUS = at++;
         } else { nuntius = null; NUNTIUS = -1; }
-        callsPage = Ui.column(this); callsPage.setPadding(t.dp(20), t.dp(52), t.dp(20), t.dp(120));
-        Steady.Scroll csc = new Steady.Scroll(this, t); csc.addView(callsPage, Ui.wide());
-        deck.addPage(csc); CALLS = at++;
+        if (Device.calls(this)) {        // (a tablet or reader that can't call has no Calls page)
+            callsPage = Ui.column(this); callsPage.setPadding(t.dp(20), t.dp(52), t.dp(20), t.dp(120));
+            Steady.Scroll csc = new Steady.Scroll(this, t); csc.addView(callsPage, Ui.wide());
+            deck.addPage(csc); CALLS = at++;
+        } else { callsPage = null; CALLS = -1; }
         homeScroll = new Steady.Scroll(this, t);
         // Caretaken: Home is seen whole, at any text size, without scrolling
         if (Care.on(this)) homeScroll.addView(new Ui.Fit(this, buildHome(), homeScroll, .85f, t.large() ? 0 : t.dp(104)), Ui.wide());
         else homeScroll.addView(buildHome(), Ui.wide());
         deck.addPage(homeScroll); HOME = at++;
-        messagesPage = Ui.column(this); messagesPage.setPadding(t.dp(20), t.dp(52), t.dp(20), t.dp(120));
-        Steady.Scroll msc = new Steady.Scroll(this, t); msc.addView(messagesPage, Ui.wide());
-        deck.addPage(msc); MESSAGES = at++;
+        if (Device.texts(this)) {        // (nor Messages, when it can't text)
+            messagesPage = Ui.column(this); messagesPage.setPadding(t.dp(20), t.dp(52), t.dp(20), t.dp(120));
+            Steady.Scroll msc = new Steady.Scroll(this, t); msc.addView(messagesPage, Ui.wide());
+            deck.addPage(msc); MESSAGES = at++;
+        } else { messagesPage = null; MESSAGES = -1; }
         Steady.Scroll wx = new Steady.Scroll(this, t);
         weatherPage = Ui.column(this);
         weatherPage.setPadding(t.dp(24), t.dp(56), t.dp(24), t.dp(110));
@@ -296,7 +300,10 @@ public class HomeActivity extends Activity {
                 new int[]{t.paper2, t.paper2, t.paper2, (t.paper2 & 0x00ffffff) | 0xcc000000, 0x00000000}));
         List<String> names = new ArrayList<>();
         if (NUNTIUS >= 0) names.add("Nuntius");
-        names.add("Calls"); names.add("Home"); names.add("Messages"); names.add("Weather");
+        if (CALLS >= 0) names.add("Calls");
+        names.add("Home");
+        if (MESSAGES >= 0) names.add("Messages");
+        names.add("Weather");
         tabs = new TextView[names.size()];
         for (int k = 0; k < tabs.length; k++) {
             TextView tab = Ui.caps(this, t, names.get(k), 15, t.sepia);

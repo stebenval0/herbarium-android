@@ -145,9 +145,9 @@ public class AccessActivity extends Activity {
         int onHome = Apps.favourites(this).size();
         row(col, LOOK, (Apps.arranged(this) ? "Arranged your way" : "Chapters as Herbarium sorted them")
                 + (onHome == 0 ? "" : onHome == 1 ? ", one app on Home" : ", " + Summary.number(onHome) + " apps on Home") + ".", null);
-        row(col, CALLS, dialer ? "Calls come in on Herbarium's screen; " + (Calls.screening(this) ? "only people you know ring." : "everyone rings.") : null,
+        if (Device.calls(this)) row(col, CALLS, dialer ? "Calls come in on Herbarium's screen; " + (Calls.screening(this) ? "only people you know ring." : "everyone rings.") : null,
                 dialer || screens ? null : "Herbarium isn't handling calls yet. Open this to switch it on.");
-        row(col, MESSAGES, Texts.isDefault(this) ? "Herbarium keeps the texts, sorted." : null, Texts.isDefault(this) ? null : "Another app keeps the texts.");
+        if (Device.texts(this)) row(col, MESSAGES, Texts.isDefault(this) ? "Herbarium keeps the texts, sorted." : null, Texts.isDefault(this) ? null : "Another app keeps the texts.");
         row(col, PEOPLE, contacts ? "Add someone, or change a name or number." : null, contacts ? null : "Herbarium can't see the contacts yet (Calls page).");
         row(col, CARE, Care.on(this) ? "On. " + (Care.hasPin(this) ? "Settings are kept for helpers." : "No helper PIN yet.") : "Off. For a phone someone else looks after.",
                 Care.on(this) && !Care.hasPin(this) ? "Choose a helper PIN." : null);

@@ -111,7 +111,7 @@ final class CheckIn {
         long now = System.currentTimeMillis();
         long at = Math.min(next(now, hour(c)), next(now, LATE_HOUR));
         try {
-            if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+            if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
         } catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p); }
     }

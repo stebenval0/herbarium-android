@@ -193,7 +193,7 @@ final class Updater {
             int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 openWindow(c);
-                Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class);
+                @SuppressWarnings("deprecation") Intent confirm = android.os.Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class) : i.getParcelableExtra(Intent.EXTRA_INTENT);   // (the typed form is Android 13+)
                 if (confirm != null) c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             }
         }

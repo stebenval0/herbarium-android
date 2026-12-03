@@ -12,7 +12,9 @@ cd "$(dirname "$0")/../.."
 SERIAL=${1:?usage: tests/screens/run.sh <adb serial>   (adb devices lists them)}
 A="adb -s $SERIAL"
 PKG=com.herbarium.home
-OUT=build/screens; rm -rf "$OUT"; mkdir -p "$OUT/dumps"
+OUT=${SCREENS_OUT:-build/screens}; rm -rf "$OUT"; mkdir -p "$OUT/dumps"
+# a smaller matrix when asked (tests/screens/devices.sh runs many screen shapes): SCREENS_LOOKS, SCREENS_MODES, SCREENS_SCALES
+LOOKS=${SCREENS_LOOKS:-"day night"}; MODES=${SCREENS_MODES:-"false true"}; SCALES=${SCREENS_SCALES:-"1.0 2.0 3.0"}
 pair() { $A shell am broadcast -n $PKG/.Pair "$@" >/dev/null; }
 
 # What to put back afterwards. Herbarium's settings can't be read over adb (release builds aren't debuggable), so on
@@ -23,15 +25,15 @@ case "$SERIAL" in
   *) [ -n "${SCREENS_RESTORE:-}" ] || { echo "on a real phone, set SCREENS_RESTORE=\"<scale> <caretaken> <look>\" to what it has now"; exit 2; }
      read -r OLD_SCALE OLD_CARE OLD_LOOK <<< "$SCREENS_RESTORE" ;;
 esac
-$A install -r -g Herbarium.apk >/dev/null || { echo "install failed"; exit 1; }
+[ -n "${SCREENS_NO_INSTALL:-}" ] || $A install -r -g Herbarium.apk >/dev/null || { echo "install failed"; exit 1; }
 restore() { pair --ef scale "$OLD_SCALE"; pair --ez caretaken "$OLD_CARE"; pair --es look "$OLD_LOOK"; $A shell input keyevent KEYCODE_HOME; }
 trap restore EXIT
 
 # fixed sample data so two runs give the same picture
 SAMPLE=$($A shell "content query --uri content://sms/inbox --projection body --where \"body like 'Screens sample%'\"" 2>/dev/null | grep -c Row)
 if [ "${SAMPLE:-0}" -eq 0 ]; then
-  pair --es smsIn "2255550100|Screens sample: Are we still on for lunch on Friday? I can pick you up at noon."
-  pair --es smsIn "2255550111|Screens sample: The pharmacy called, your prescription is ready."
+  pair --es smsIn "'2255550100|Screens sample: Are we still on for lunch on Friday? I can pick you up at noon.'"
+  pair --es smsIn "'2255550111|Screens sample: The pharmacy called, your prescription is ready.'"
 fi
 
 shot() {   # shot <name>
@@ -42,9 +44,9 @@ shot() {   # shot <name>
 }
 open() { $A shell am start -W "$@" >/dev/null 2>&1; }
 
-for look in day night; do
-  for care in false true; do
-    for scale in 1.0 2.0 3.0; do
+for look in $LOOKS; do
+  for care in $MODES; do
+    for scale in $SCALES; do
       mode=$([ $care = true ] && echo caretaken || echo ordinary)
       NAME="$look-$mode-${scale%.0}"
       pair --es look $look; pair --ez caretaken $care; pair --ef scale $scale
@@ -73,4 +75,4 @@ done
 trap - EXIT; restore
 echo "screens: $(ls "$OUT"/*.png | wc -l) screenshots in $OUT"
 
-mkdir -p build/screens-check && javac -nowarn -d build/screens-check tests/screens/Screens.java && java -cp build/screens-check Screens "$OUT" tests/golden
+mkdir -p build/screens-check && javac -nowarn -d build/screens-check tests/screens/Screens.java && java -cp build/screens-check Screens "$OUT" "${SCREENS_GOLDEN:-tests/golden}"

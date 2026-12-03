@@ -122,8 +122,11 @@ final class Shade {
         if (InCall.current() != null) grid.addView(Ui.primary(s, t, "Back to the call", v -> { hide(); CallActivity.bringBack(s); }), Ui.wide(t.dp(10)));
         final boolean helpersOnly = Care.settingsLocked(s);      // Android's settings pages are closed to the person: no buttons that lead there
         TextView torchB = ctl(t, torch ? "Torch · on" : "Torch", torch, v -> { toggleTorch(); rebuild(); });
-        if (Care.on(s)) grid.addView(torchB, Ui.wide(t.dp(10)));          // Caretaken: calls always ring, so there's no Quiet
-        else addPair(grid, t, torchB, ctl(t, dnd ? "Quiet · on" : "Quiet", dnd, v -> { toggleDnd(nm); rebuild(); }));
+        TextView quietB = ctl(t, dnd ? "Quiet · on" : "Quiet", dnd, v -> { toggleDnd(nm); rebuild(); });
+        boolean flash = Device.torch(s);      // (no torch button on a device without a flash)
+        if (Care.on(s)) { if (flash) grid.addView(torchB, Ui.wide(t.dp(10))); }          // Caretaken: calls always ring, so there's no Quiet
+        else if (flash) addPair(grid, t, torchB, quietB);
+        else grid.addView(quietB, Ui.wide(t.dp(10)));
         if (Settings.System.canWrite(s))
             addPair(grid, t,
                     ctl(t, "Dimmer", false, v -> brightness(-40)),

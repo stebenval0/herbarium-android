@@ -2,6 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.herbarium.home" android:versionCode="1" android:versionName="2.0">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34"/>
+    <!-- Nothing below is required: a Wi-Fi tablet or an e-paper reader installs too, and Herbarium leaves out what it lacks (Device.java) -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+    <uses-feature android:name="android.hardware.telephony.calling" android:required="false"/>
+    <uses-feature android:name="android.hardware.telephony.messaging" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
+    <uses-feature android:name="android.hardware.location" android:required="false"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>

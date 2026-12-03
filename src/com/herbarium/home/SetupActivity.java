@@ -273,16 +273,17 @@ public class SetupActivity extends Activity {
             l.add(new Item("unlock", "Unlock Herbarium's switches", true, () -> !restricted(a)));
         }
         l.add(new Item("home", "Herbarium opens first", true, () -> rm != null && rm.isRoleHeld(RoleManager.ROLE_HOME)));
-        l.add(new Item("calls", "Calls", true, () -> rm != null && rm.isRoleHeld(RoleManager.ROLE_DIALER) && granted(a, Manifest.permission.READ_CONTACTS)
+        boolean phone = Device.calls(a), sms = Device.texts(a);       // a tablet or reader skips what it can't do
+        if (phone) l.add(new Item("calls", "Calls", true, () -> rm != null && rm.isRoleHeld(RoleManager.ROLE_DIALER) && granted(a, Manifest.permission.READ_CONTACTS)
                 && (!care || (granted(a, Manifest.permission.READ_CALL_LOG) && granted(a, Manifest.permission.CALL_PHONE)))));
         if (care) l.add(new Item("people", "Favourite people", false, () -> !CarePages.starred(a).isEmpty() || p.getBoolean("skip_people", false)));
-        l.add(new Item("texts", "Texts", !care ? false : true, () -> Texts.isDefault(a) || p.getBoolean("skip_texts", false)));
+        if (sms) l.add(new Item("texts", "Texts", !care ? false : true, () -> Texts.isDefault(a) || p.getBoolean("skip_texts", false)));
         l.add(new Item("keyboard", "Keyboard and voice", care, () -> (Keys.isDefault(a) && granted(a, Manifest.permission.RECORD_AUDIO) && (!Keys.ownEar(a) || OwnEar.ready(a)))
                 || p.getBoolean("skip_keyboard", false)));
         l.add(new Item("notes", "Notifications", care, () -> Notes.enabled(a) || p.getBoolean("skip_notes", false)));
         l.add(new Item("guard", care ? "Protection" : "Protection (optional)", care, () -> (State.guardOn(a) && State.adminOn(a)) || p.getBoolean("skip_guard", false)));
-        if (care) l.add(new Item("ringer", "Calls always ring", true, () -> { NotificationManager nm = a.getSystemService(NotificationManager.class); return nm != null && nm.isNotificationPolicyAccessGranted(); }));
-        l.add(new Item("battery", "Always awake for calls", true, () -> { PowerManager pm = a.getSystemService(PowerManager.class); return pm != null && pm.isIgnoringBatteryOptimizations(a.getPackageName()); }));
+        if (care && phone) l.add(new Item("ringer", "Calls always ring", true, () -> { NotificationManager nm = a.getSystemService(NotificationManager.class); return nm != null && nm.isNotificationPolicyAccessGranted(); }));
+        l.add(new Item("battery", phone ? "Always awake for calls" : "Always awake", true, () -> { PowerManager pm = a.getSystemService(PowerManager.class); return pm != null && pm.isIgnoringBatteryOptimizations(a.getPackageName()); }));
         l.add(new Item("keeper", "A keeper (optional)", false, () -> !State.token(a).isEmpty() || p.getBoolean("skip_keeper", false)));
         if (care) l.add(new Item("pin", "Helper PIN", true, () -> Care.hasPin(a)));
         return l;

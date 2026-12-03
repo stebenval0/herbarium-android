@@ -93,7 +93,7 @@ public final class Report {
         long at = next(now);
         Theme.prefs(c).edit().putLong("reportDue", at).apply();
         try {
-            if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+            if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
         } catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p); }
     }
