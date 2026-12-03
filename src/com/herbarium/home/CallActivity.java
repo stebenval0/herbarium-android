@@ -49,6 +49,12 @@ public class CallActivity extends Activity {
         return Missed.name(c, n, d.getCallerDisplayName());
     }
 
+    // a volume button while it rings stops the spoken name too (Guard does this when it is on; this covers when it isn't)
+    @Override public boolean onKeyDown(int code, android.view.KeyEvent e) {
+        if (code == android.view.KeyEvent.KEYCODE_VOLUME_UP || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) Announce.stop();
+        return super.onKeyDown(code, e);
+    }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setShowWhenLocked(true); setTurnScreenOn(true);

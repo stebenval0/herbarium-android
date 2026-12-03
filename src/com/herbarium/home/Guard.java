@@ -223,7 +223,7 @@ public class Guard extends AccessibilityService {
         int k = e.getKeyCode();
         if (k != android.view.KeyEvent.KEYCODE_VOLUME_UP && k != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return false;
         android.telecom.Call c = InCall.current();
-        if (c != null && InCall.state(c) == android.telecom.Call.STATE_RINGING) return false;   // the buttons still silence the ring
+        if (c != null && InCall.state(c) == android.telecom.Call.STATE_RINGING) { Announce.stop(); return false; }   // the buttons still silence the ring (and the name)
         if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return true;
         android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
         if (am == null) return false;

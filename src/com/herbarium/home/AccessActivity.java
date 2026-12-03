@@ -273,6 +273,8 @@ public class AccessActivity extends Activity {
                 Calls.screening(this) && held, v -> { p.edit().putBoolean("screenCalls", !Calls.screening(this)).apply(); rebuild(); }), Ui.wide(t.sdp(8)));
         col.addView(Ui.toggle(this, t, "Let urgent callers through", "If the same number calls twice within 3 minutes, the second call rings.",
                 Calls.repeatRule(this), v -> { p.edit().putBoolean("repeatCalls", !Calls.repeatRule(this)).apply(); rebuild(); }));
+        if (dialer) col.addView(Ui.toggle(this, t, "Say who is calling", "A moment after it starts ringing, the phone says the name once, slowly. A volume button stops it.",
+                Announce.on(this), v -> { Announce.set(this, !Announce.on(this)); rebuild(); }), Ui.wide(t.sdp(8)));
 
         col.addView(Ui.body(this, t, "Also allowed", 20), Ui.wide(t.sdp(16)));
         JSONArray allowed = Calls.list(this, "allowed");

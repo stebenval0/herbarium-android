@@ -53,6 +53,11 @@ public class Checks {
           Undo.restore(m, "8", 3L);
           same("undo puts back the older value", m.get("8"), 3L); }
 
+        // ---- saying who is calling: a name, or a short phrase, never digits read out
+        same("a known caller", Announce.phrase("Sam Jones", true, false), "Sam Jones is calling.");
+        same("a number with no name", Announce.phrase("(225) 555-0100", false, false), "Someone is calling.");
+        same("a hidden number", Announce.phrase(null, false, true), "A hidden number is calling.");
+
         // ---- words people read
         same("numbers in words", Summary.number(7), "seven");
         same("teens", Summary.number(11), "eleven");

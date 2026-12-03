@@ -35,6 +35,7 @@ public class InCall extends InCallService {
     private final Call.Callback cb = new Call.Callback() {
         @Override public void onStateChanged(Call c, int state) {
             // Caretaken mode: answered calls go to the speaker, so nobody has to hold the phone to their ear
+            if (state != Call.STATE_RINGING) Announce.stop();
             if (state == Call.STATE_ACTIVE && Care.speakerCalls(InCall.this) && !speakered.contains(c)) { speakered.add(c); speakerOn(true); }
             changed();
         }
@@ -56,10 +57,12 @@ public class InCall extends InCallService {
         } catch (Exception x) { Problems.note("InCall.onCallAdded", x); }
         show();
         changed();
+        Announce.ringing(this, c);       // "Sam is calling", once, if the setting is on
     }
 
     @Override public void onCallRemoved(Call c) {
         c.unregisterCallback(cb); speakered.remove(c);
+        if (current() == null || InCall.state(current()) != Call.STATE_RINGING) Announce.stop();
         synchronized (calls) { calls.remove(c); }
         if (current() == null) {
             NotificationManager nm = getSystemService(NotificationManager.class); if (nm != null) nm.cancel(ID);
@@ -144,8 +147,8 @@ public class InCall extends InCallService {
     }
 
     // ------------------------------------------------------------------ what the call screen asks for
-    static void answer(Call c) { if (c != null) c.answer(android.telecom.VideoProfile.STATE_AUDIO_ONLY); }
-    static void decline(Call c) { if (c != null) c.reject(false, null); }
+    static void answer(Call c) { Announce.stop(); if (c != null) c.answer(android.telecom.VideoProfile.STATE_AUDIO_ONLY); }
+    static void decline(Call c) { Announce.stop(); if (c != null) c.reject(false, null); }
     static void hangUp(Call c) { if (c != null) c.disconnect(); }
 
     static boolean speaker() { InCall s = me; CallAudioState a = s == null ? null : s.getCallAudioState(); return a != null && a.getRoute() == CallAudioState.ROUTE_SPEAKER; }
