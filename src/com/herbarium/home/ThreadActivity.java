@@ -49,7 +49,12 @@ public class ThreadActivity extends Activity {
     private ScrollView sc;
     private EditText box;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final ExecutorService bg = Executors.newSingleThreadExecutor();
+    private final ExecutorService pool = Executors.newSingleThreadExecutor();
+    /** Work off the screen's thread; quietly dropped once the page has closed (a late picture used to crash the app). */
+    private final java.util.concurrent.Executor bg = r -> {
+        if (pool.isShutdown()) return;
+        try { pool.execute(r); } catch (java.util.concurrent.RejectedExecutionException ignored) { /* the page closed meanwhile */ }
+    };
     private int limit = 120;
     /** Pictures already decoded (about 16 MB at most), so they never load twice or blink. */
     private static final android.util.LruCache<String, Bitmap> PICS = new android.util.LruCache<String, Bitmap>(16 * 1024 * 1024) {
@@ -156,7 +161,7 @@ public class ThreadActivity extends Activity {
 
     @Override protected void onResume() { super.onResume(); if (thread >= 0) { Texts.openThread = thread; bg.execute(() -> Texts.markRead(this, thread)); } }
     @Override protected void onPause() { if (Texts.openThread == thread) Texts.openThread = -1; super.onPause(); }
-    @Override protected void onDestroy() { unregisterReceiver(changed); bg.shutdown(); voice.close(); super.onDestroy(); }
+    @Override protected void onDestroy() { unregisterReceiver(changed); pool.shutdown(); voice.close(); super.onDestroy(); }
     private final Voice voice = new Voice(this);
 
     /** Nobody chosen yet: the people they know, big, and a box for a number. */
