@@ -109,6 +109,29 @@ final class Shade {
         sc.addView(col, Ui.wide());
         panel.addView(sc, Ui.fill());
 
+        content = col; contentLocked = locked;
+        fill(col, t, locked);
+
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                PixelFormat.TRANSLUCENT);
+        lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        lp.windowAnimations = 0;      // it slides down from the top edge itself, like a sheet pulled down
+        try {
+            wm.addView(panel, lp); panel.requestFocus();
+            if (!instant) {
+                panel.setTranslationY(-H);
+                panel.animate().translationY(0).setDuration(Motion.ms(panel.getContext(), 300)).setInterpolator(new android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f)).start();
+            }
+        } catch (Exception e) { panel = null; }
+    }
+
+    private LinearLayout content;      // what's in the open shade, redrawn in place by rebuild()
+    private boolean contentLocked;
+
+    /** The shade's contents: the clock, what's playing, the big controls, the day's notes and Close. */
+    private void fill(LinearLayout col, Theme t, boolean locked) {
         java.util.Calendar d = java.util.Calendar.getInstance();
         int hr = d.get(java.util.Calendar.HOUR) == 0 ? 12 : d.get(java.util.Calendar.HOUR);
         col.addView(Ui.centered(Ui.text(s, t, hr + ":" + String.format(java.util.Locale.US, "%02d", d.get(java.util.Calendar.MINUTE)), 48, t.ink, Theme.regular)));
@@ -123,8 +146,7 @@ final class Shade {
         boolean dnd = nm != null && nm.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL;
         if (InCall.current() != null) grid.addView(Ui.primary(s, t, "Back to the call", v -> { hide(); CallActivity.bringBack(s); }), Ui.wide(t.dp(10)));
         final boolean helpersOnly = Care.settingsLocked(s);      // Android's settings pages are closed to the person: no buttons that lead there
-        TextView torchB = ctl(t, torch ? "Torch · on" : "Torch", torch, v -> { toggleTorch(); rebuild(); });
-        TextView quietB = ctl(t, dnd ? "Quiet · on" : "Quiet", dnd, v -> { toggleDnd(nm); rebuild(); });
+        TextView torchB = torchButton(t), quietB = quietButton(t, nm);
         boolean flash = Device.torch(s);      // (no torch button on a device without a flash)
         if (Care.on(s)) { if (flash) grid.addView(torchB, Ui.wide(t.dp(10))); }          // Caretaken: calls always ring, so there's no Quiet
         else if (flash) addPair(grid, t, torchB, quietB);
@@ -151,7 +173,8 @@ final class Shade {
         // the day's notes (never over the lock screen)
         if (Notes.enabled(s) && !locked) {
             Summary sum = Summary.of(s);
-            col.addView(Ui.text(s, t, sum.styled(t), 19, t.ink, Theme.regular), Ui.wide(t.sdp(18)));
+            summaryLine = Ui.text(s, t, sum.styled(t), 19, t.ink, Theme.regular);
+            col.addView(summaryLine, Ui.wide(t.sdp(18)));
             int shown = 0;
             for (java.util.List<Summary.Group> part : java.util.Arrays.asList(sum.first, sum.quieter)) {
                 if (part.isEmpty() || shown >= 8) continue;
@@ -168,20 +191,6 @@ final class Shade {
                 rebuild(); }), Ui.wide(t.sdp(14)));
         }
         col.addView(Ui.primary(s, t, "Close", v -> hide()), Ui.wide(t.sdp(18)));
-
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-                PixelFormat.TRANSLUCENT);
-        lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-        lp.windowAnimations = 0;      // it slides down from the top edge itself, like a sheet pulled down
-        try {
-            wm.addView(panel, lp); panel.requestFocus();
-            if (!instant) {
-                panel.setTranslationY(-H);
-                panel.animate().translationY(0).setDuration(Motion.ms(panel.getContext(), 300)).setInterpolator(new android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f)).start();
-            }
-        } catch (Exception e) { panel = null; }
     }
 
     /** " · 5 of 7" for the stream the volume buttons are changing now. */
@@ -209,11 +218,14 @@ final class Shade {
     /** Gone at once (the screen went off, a call is coming, or the shade is being redrawn). */
     void hideNow() { if (panel != null) { panel.animate().cancel(); try { wm.removeView(panel); } catch (Exception ignored) { /* already removed */ } panel = null; } }
     private boolean instant;
-    /** Draw the shade again after a button changed something, at the same place in the list (it used to jump to the top). */
+    /** Draw the shade's contents again after a button changed something: in place, in the same window and at the same
+     *  place in the list (taking the window away and back made it flash and jump to the top). */
     private void rebuild() {
+        if (panel == null || content == null) { show(); return; }
         int y = scroll != null ? scroll.getScrollY() : 0;
-        hideNow(); instant = true; show(); instant = false;
-        if (scroll != null && y > 0) { Steady.Scroll sc = scroll; sc.post(() -> sc.scrollTo(0, y)); }
+        content.removeAllViews();
+        fill(content, Theme.get(s), contentLocked);
+        if (scroll != null) { Steady.Scroll sc = scroll; sc.post(() -> sc.scrollTo(0, y)); }
     }
     private Steady.Scroll scroll;
 
@@ -226,9 +238,46 @@ final class Shade {
         card.addView(Ui.body(s, t, g.cardLine(), 19), Ui.wide(t.sdp(2)));
         if (!g.cardDetail().isEmpty()) card.addView(Ui.ellipsize(Ui.text(s, t, g.cardDetail(), 16, t.sepia, Theme.regular), 2), Ui.wide(t.sdp(2)));
         TextView open = Ui.button(s, t, g.latest().key.startsWith(Notes.MISSED) ? "Call back" : "Open", v -> { hide(); Notes.open(s, g.latest()); for (Notes.Note x : g.notes) Notes.dismiss(s, x.key); });
-        TextView done = Ui.button(s, t, "Clear", v -> { for (Notes.Note x : g.notes) Notes.dismiss(s, x.key); rebuild(); });
+        TextView done = Ui.button(s, t, "Clear", v -> { for (Notes.Note x : g.notes) Notes.dismiss(s, x.key); takeAway(card); });
         card.addView(Ui.pair(s, t, open, done), Ui.wide(t.sdp(8)));
         return card;
+    }
+
+    private TextView summaryLine;
+
+    /** Torch and Quiet change only their own button (the rest of the shade stays exactly as it is). */
+    private TextView torchButton(Theme t) {
+        return ctl(t, torch ? "Torch · on" : "Torch", torch, v -> { toggleTorch(); swap(v, torchButton(t)); });
+    }
+    private TextView quietButton(Theme t, NotificationManager nm) {
+        boolean dnd = nm != null && nm.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL;
+        return ctl(t, dnd ? "Quiet · on" : "Quiet", dnd, v -> { toggleDnd(nm); swap(v, quietButton(t, nm)); });
+    }
+    private static void swap(View old, View now) {
+        ViewGroup p = (ViewGroup) old.getParent();
+        if (p == null) return;
+        int i = p.indexOfChild(old); ViewGroup.LayoutParams lp = old.getLayoutParams();
+        p.removeViewAt(i); p.addView(now, i, lp);
+    }
+
+    /** A cleared card fades and folds away; the summary line above catches up. Nothing else moves or redraws. */
+    private void takeAway(View card) {
+        Theme t = Theme.get(s);
+        if (summaryLine != null) summaryLine.setText(Summary.of(s).styled(t));
+        int h = card.getHeight();
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) card.getLayoutParams();
+        int top = lp.topMargin;
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(1f, 0f);
+        a.setDuration(Motion.ms(s, 220));
+        a.addUpdateListener(x -> {
+            float f = (float) x.getAnimatedValue();
+            card.setAlpha(f);
+            lp.height = Math.max(1, Math.round(h * f)); lp.topMargin = Math.round(top * f); card.setLayoutParams(lp);
+        });
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator x) { ViewGroup p = (ViewGroup) card.getParent(); if (p != null) p.removeView(card); }
+        });
+        a.start();
     }
 
     private TextView ctl(Theme t, String label, boolean on, Steady.Action a) {
