@@ -56,7 +56,7 @@ public class AccessActivity extends Activity {
         Bitmap paper = Paper.ready(this, W, H, t);
         scroll.setBackground(paper != null ? new BitmapDrawable(getResources(), paper) : Paper.quick(t));
         LinearLayout col = Ui.column(this);
-        col.setPadding(t.dp(24), t.dp(48), t.dp(24), t.dp(80));
+        col.setPadding(t.side(24), t.dp(48), t.side(24), t.dp(80));
         scroll.addView(col, Ui.wide());
 
         if (Care.settingsLocked(this)) { gate(col); setContentView(scroll); return; }

@@ -11,3 +11,4 @@
 # signing keys never go here (they live in ~/.config/herbarium)
 *.jks
 *.keystore
+/screens-devices/

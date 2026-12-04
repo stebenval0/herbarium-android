@@ -39,7 +39,7 @@ public class InviteActivity extends Activity {
         Steady.Scroll sc = new Steady.Scroll(this, t);
         android.graphics.Bitmap paper = Paper.ready(this, W, H, t);
         sc.setBackground(paper != null ? new android.graphics.drawable.BitmapDrawable(getResources(), paper) : Paper.quick(t));
-        LinearLayout col = Ui.column(this); col.setPadding(t.dp(26), t.dp(70), t.dp(26), t.dp(60)); col.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout col = Ui.column(this); col.setPadding(t.side(26), t.dp(70), t.side(26), t.dp(60)); col.setGravity(Gravity.CENTER_HORIZONTAL);
         sc.addView(col, Ui.wide());
         col.addView(Ui.centered(Ui.caps(this, t, "A keeper", 28, t.ink)));
         col.addView(Ui.centered(Ui.text(this, t, "✦ ✦ ✦", 14, t.gold, Theme.regular)), Ui.wide(t.sdp(6)));

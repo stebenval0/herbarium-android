@@ -117,7 +117,7 @@ final class Recents {
         panel.addView(bg, Ui.fill());
 
         Steady.Scroll sc = new Steady.Scroll(s, t);
-        col = Ui.column(s); col.setPadding(t.dp(22), t.dp(56), t.dp(22), t.dp(40));
+        col = Ui.column(s); col.setPadding(t.side(22), t.dp(56), t.side(22), t.dp(40));
         sc.addView(col, Ui.wide());
         panel.addView(sc, Ui.fill());
         fill(t);

@@ -21,7 +21,7 @@ public class ShareActivity extends Activity {
         super.onCreate(b);
         Theme t = Theme.get(this);
         LinearLayout col = Ui.column(this); col.setGravity(Gravity.CENTER);
-        col.setPadding(t.dp(28), t.dp(28), t.dp(28), t.dp(28));
+        col.setPadding(t.side(28), t.dp(28), t.side(28), t.dp(28));
         col.setBackground(Paper.quick(t));
         TextView said = Ui.centered(Ui.text(this, t, Link.paired(this) ? "Sending to the computer…" : "This phone isn't paired with a computer yet.", 21, t.ink, Theme.regular));
         col.addView(said, Ui.wide());

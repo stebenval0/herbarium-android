@@ -152,7 +152,7 @@ public class SetupActivity extends Activity {
         scroll = sc; anchor = null;
         android.graphics.Bitmap paper = Paper.ready(this, W, H, t);
         sc.setBackground(paper != null ? new android.graphics.drawable.BitmapDrawable(getResources(), paper) : Paper.quick(t));
-        LinearLayout col = Ui.column(this); col.setPadding(t.dp(26), t.dp(52), t.dp(26), t.dp(60));
+        LinearLayout col = Ui.column(this); col.setPadding(t.side(26), t.dp(52), t.side(26), t.dp(60));
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         sc.addView(col, Ui.wide());
         if (plateIndex >= 0) {

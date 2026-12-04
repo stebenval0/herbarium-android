@@ -61,7 +61,7 @@ public class DialActivity extends Activity {
         android.graphics.Bitmap paper = Paper.ready(this, getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels, t);
         sc.setBackground(paper != null ? new android.graphics.drawable.BitmapDrawable(getResources(), paper) : Paper.quick(t));
         LinearLayout col = Ui.column(this); col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(t.dp(22), t.dp(54), t.dp(22), t.dp(40));
+        col.setPadding(t.side(22), t.dp(54), t.side(22), t.dp(40));
         sc.addView(col, Ui.wide());
 
         if (!t.large()) col.addView(Ui.centered(Ui.caps(this, t, "Phone", 26, t.ink)));   // big text: room for the keys and Call instead

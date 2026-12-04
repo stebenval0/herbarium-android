@@ -21,11 +21,13 @@ final class Theme {
     /** How solid the shade's paper is: a little of what's underneath shows through. */
     static final float VEIL = 1f;    // solid: anything showing through made the shade harder to read
     private final float density;
+    private final int widthPx;      // the window's width, for keeping lines a readable length on tablets
     static Typeface regular, italic, semi, bold;
 
     private Theme(Context c, boolean night, float scale, boolean steady, boolean contrast) {
         this.night = night; this.scale = scale; this.steady = steady; this.contrast = contrast;
         density = c.getResources().getDisplayMetrics().density;
+        widthPx = c.getResources().getDisplayMetrics().widthPixels;
         // the shared colours come from tokens.json (Tokens.java); the stronger-contrast inks, the wash and the pressed tint are the phone's own
         if (!night) {
             paper = Tokens.DAY_PAPER; paper2 = Tokens.DAY_PAPER_2; paperHi = Tokens.DAY_PAPER_HI;
@@ -124,7 +126,12 @@ final class Theme {
         for (int k = 0; k < STEPS.length; k++) if (Math.abs(STEPS[k] - cur) < best) { best = Math.abs(STEPS[k] - cur); i = k; }
         return STEPS[Math.max(0, Math.min(STEPS.length - 1, i + dir))];
     }
-    int dp(float v) { return Math.round(v * density); }             // fixed sizes
+    int dp(float v) { return Math.round(v * density); }
+    /** The most a column of text and buttons is allowed to spread: a tablet, an e-reader or an open foldable keeps
+     *  a page's lines and buttons to a comfortable width, centred, as a book does. */
+    static final int MAX_COLUMN_DP = 620;
+    /** Side margin for a page: `v` dp on a phone, more on a wide screen so the column is at most MAX_COLUMN_DP wide. */
+    int side(float v) { return Math.max(dp(v), (widthPx - dp(MAX_COLUMN_DP)) / 2); }             // fixed sizes
     int sdp(float v) { return Math.round(v * density * scale); }     // sizes that grow with the text
     /** A touch target never smaller than 64 dp, whatever the design says. */
     int target(float v) { return Math.max(dp(64), Math.round(v * density * (1 + (scale - 1) * .35f))); }

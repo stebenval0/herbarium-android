@@ -221,13 +221,13 @@ public class HomeActivity extends Activity {
         int at = 0;
         if (!careMode) {
             Steady.Scroll nsc = new Steady.Scroll(this, t);
-            LinearLayout ncol = Ui.column(this); ncol.setPadding(t.dp(24), t.dp(52), t.dp(24), t.dp(120));
+            LinearLayout ncol = Ui.column(this); ncol.setPadding(t.side(24), t.dp(52), t.side(24), t.dp(120));
             nsc.addView(ncol, Ui.wide());
             nuntius = new NuntiusPage(this, t, ncol, bg, ui);
             deck.addPage(nsc); NUNTIUS = at++;
         } else { nuntius = null; NUNTIUS = -1; }
         if (Device.calls(this)) {        // (a tablet or reader that can't call has no Calls page)
-            callsPage = Ui.column(this); callsPage.setPadding(t.dp(20), t.dp(52), t.dp(20), t.dp(120));
+            callsPage = Ui.column(this); callsPage.setPadding(t.side(20), t.dp(52), t.side(20), t.dp(120));
             Steady.Scroll csc = new Steady.Scroll(this, t); csc.addView(callsPage, Ui.wide());
             deck.addPage(csc); CALLS = at++;
         } else { callsPage = null; CALLS = -1; }
@@ -237,13 +237,13 @@ public class HomeActivity extends Activity {
         else homeScroll.addView(buildHome(), Ui.wide());
         deck.addPage(homeScroll); HOME = at++;
         if (Device.texts(this)) {        // (nor Messages, when it can't text)
-            messagesPage = Ui.column(this); messagesPage.setPadding(t.dp(20), t.dp(52), t.dp(20), t.dp(120));
+            messagesPage = Ui.column(this); messagesPage.setPadding(t.side(20), t.dp(52), t.side(20), t.dp(120));
             Steady.Scroll msc = new Steady.Scroll(this, t); msc.addView(messagesPage, Ui.wide());
             deck.addPage(msc); MESSAGES = at++;
         } else { messagesPage = null; MESSAGES = -1; }
         Steady.Scroll wx = new Steady.Scroll(this, t);
         weatherPage = Ui.column(this);
-        weatherPage.setPadding(t.dp(24), t.dp(56), t.dp(24), t.dp(110));
+        weatherPage.setPadding(t.side(24), t.dp(56), t.side(24), t.dp(110));
         wx.addView(weatherPage, Ui.wide());
         deck.addPage(wx); WEATHER = at++;
         int back = keepName != null ? pageIndex(keepName) : -1;
@@ -295,7 +295,13 @@ public class HomeActivity extends Activity {
         LinearLayout r = Ui.row(this);
         tabRow = r;
         r.setGravity(Gravity.CENTER);
-        r.setPadding(t.dp(8), t.dp(30), t.dp(8), t.dp(28));   // clear of the gesture bar
+        r.setPadding(t.side(8), t.dp(30), t.side(8), t.dp(28));   // clear of the gesture bar
+        // and clear of whatever the device keeps at the bottom: three buttons, a tablet's taskbar (they differ by device)
+        r.setOnApplyWindowInsetsListener((v, ins) -> {
+            int b = ins.getInsets(android.view.WindowInsets.Type.navigationBars() | android.view.WindowInsets.Type.tappableElement()).bottom;
+            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), Math.max(t.dp(28), b + t.dp(6)));
+            return ins;
+        });
         r.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{t.paper2, t.paper2, t.paper2, (t.paper2 & 0x00ffffff) | 0xcc000000, 0x00000000}));
         List<String> names = new ArrayList<>();
@@ -353,7 +359,7 @@ public class HomeActivity extends Activity {
     private View buildHome() {
         LinearLayout col = Ui.column(this);
         final boolean care = Care.on(this);
-        col.setPadding(0, t.dp(care ? 40 : 46), 0, t.dp(care ? 4 : 120));      // (Caretaken: the room for the tabs is kept by Ui.Fit)
+        col.setPadding(t.side(0), t.dp(care ? 40 : 46), t.side(0), t.dp(care ? 4 : 120));      // (Caretaken: the room for the tabs is kept by Ui.Fit)
         View moon = new View(this) {
             @Override protected void onDraw(Canvas c) { Paper.moon(c, getWidth() / 2f, getHeight() / 2f, Math.min(getWidth(), getHeight()) / 2f - t.dp(1), t); }
         };
@@ -538,7 +544,7 @@ public class HomeActivity extends Activity {
         grid.removeAllViews(); plateViews.clear();
         int cols = grid.getColumnCount();
         if (cols == 1) { renderIndex(); return; }
-        int W = getResources().getDisplayMetrics().widthPixels - t.dp(28);
+        int W = getResources().getDisplayMetrics().widthPixels - t.dp(28) - 2 * t.side(0);   // (the column Home sits in; narrower than the screen on a tablet)
         int cellW = W / cols, gap = t.dp(cols == 1 ? 40 : 6);
         int plateW = Math.min(cellW - gap * 2, t.dp(cols == 1 ? 220 : 400));
         List<TextView> names = new ArrayList<>();
@@ -578,7 +584,7 @@ public class HomeActivity extends Activity {
 
     /** At big text sizes the chapters become an index: a small engraved plate beside each name, read like a list. */
     private void renderIndex() {
-        int W = getResources().getDisplayMetrics().widthPixels - t.dp(28);
+        int W = getResources().getDisplayMetrics().widthPixels - t.dp(28) - 2 * t.side(0);
         int thumb = t.dp(62);
         for (int i = 0; i < chapters.size(); i++) {
             Apps.Chapter c = chapters.get(i);
@@ -848,7 +854,7 @@ public class HomeActivity extends Activity {
     private void openNotes() {
         sheet.removeAllViews();
         Steady.Scroll sc = new Steady.Scroll(this, t);
-        LinearLayout col = Ui.column(this); col.setPadding(t.dp(22), t.dp(48), t.dp(22), t.dp(60));
+        LinearLayout col = Ui.column(this); col.setPadding(t.side(22), t.dp(48), t.side(22), t.dp(60));
         Summary s = Summary.of(this);
         col.addView(Ui.centered(Ui.caps(this, t, "Letters", 30, t.ink)));
         lettersHeadline = Ui.text(this, t, s.styled(t), 19, t.ink, Theme.regular);

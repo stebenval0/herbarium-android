@@ -56,7 +56,7 @@ public class EncyclopediaActivity extends Activity {
         Bitmap paper = Paper.ready(this, getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels, t);
         sc.setBackground(paper != null ? new BitmapDrawable(getResources(), paper) : Paper.quick(t));
         col = Ui.column(this);
-        col.setPadding(t.dp(22), t.dp(48), t.dp(22), t.dp(60));
+        col.setPadding(t.side(22), t.dp(48), t.side(22), t.dp(60));
         sc.addView(col, Ui.wide());
         setContentView(sc);
         WindowInsetsController c = getWindow().getInsetsController();

@@ -25,7 +25,7 @@ public class NotNowActivity extends Activity {
         Theme t = Theme.get(this);
         int W = getResources().getDisplayMetrics().widthPixels, H = getResources().getDisplayMetrics().heightPixels;
         LinearLayout col = Ui.column(this); col.setGravity(Gravity.CENTER);
-        col.setPadding(t.dp(28), t.dp(40), t.dp(28), t.dp(40));
+        col.setPadding(t.side(28), t.dp(40), t.side(28), t.dp(40));
         Bitmap paper = Paper.ready(this, W, H, t);
         col.setBackground(paper != null ? new BitmapDrawable(getResources(), paper) : Paper.quick(t));
 

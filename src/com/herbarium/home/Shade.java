@@ -103,7 +103,7 @@ final class Shade {
         bgImg.setAlpha(t.contrast ? 1f : Theme.VEIL);
         panel.addView(bgImg, Ui.fill());
         Steady.Scroll sc = new Steady.Scroll(s, t);
-        LinearLayout col = Ui.column(s); col.setPadding(t.dp(22), t.dp(44), t.dp(22), t.dp(40));
+        LinearLayout col = Ui.column(s); col.setPadding(t.side(22), t.dp(44), t.side(22), t.dp(40));
         sc.addView(col, Ui.wide());
         panel.addView(sc, Ui.fill());
 

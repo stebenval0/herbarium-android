@@ -64,7 +64,7 @@ public class CallActivity extends Activity {
         t = Theme.get(this);
         col = Ui.column(this);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(t.dp(24), t.dp(70), t.dp(24), t.dp(44));
+        col.setPadding(t.side(24), t.dp(70), t.side(24), t.dp(44));
         col.setBackground(Paper.quick(t));
         android.graphics.Bitmap paper = Paper.ready(this, getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels, t);
         if (paper != null) col.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(), paper));

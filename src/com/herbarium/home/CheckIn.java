@@ -81,7 +81,7 @@ final class CheckIn {
             Steady.Scroll sc = new Steady.Scroll(this, t);
             sc.setBackground(Paper.quick(t));
             LinearLayout col = Ui.column(this);
-            col.setPadding(t.dp(24), t.dp(56), t.dp(24), t.dp(40));
+            col.setPadding(t.side(24), t.dp(56), t.side(24), t.dp(40));
             sc.addView(col, Ui.wide());
             col.addView(Ui.centered(Ui.wholeWords(Ui.text(this, t, "How are you today?", 26, t.ink, Theme.semi), 16)));
             col.addView(Ui.centered(Ui.text(this, t, "Your answer goes to your helper.", 17, t.sepia, Theme.italic)), Ui.wide(t.sdp(6)));

@@ -67,7 +67,7 @@ public class TvActivity extends Activity {
         Steady.Scroll sc = new Steady.Scroll(this, t);
         Bitmap paper = Paper.ready(this, W, H, t);
         sc.setBackground(paper != null ? new BitmapDrawable(getResources(), paper) : Paper.quick(t));
-        LinearLayout col = Ui.column(this); col.setPadding(t.dp(22), t.dp(48), t.dp(22), t.dp(60));
+        LinearLayout col = Ui.column(this); col.setPadding(t.side(22), t.dp(48), t.side(22), t.dp(60));
         sc.addView(col, Ui.wide());
 
         col.addView(Ui.centered(Ui.caps(this, t, "Television", 28, t.ink)));
