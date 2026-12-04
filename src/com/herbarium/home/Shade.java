@@ -104,7 +104,7 @@ final class Shade {
         if (paper != null) bgImg.setImageBitmap(paper); else bgImg.setImageDrawable(Paper.quick(t));
         bgImg.setAlpha(t.contrast ? 1f : Theme.VEIL);
         panel.addView(bgImg, Ui.fill());
-        Steady.Scroll sc = new Steady.Scroll(s, t);
+        Steady.Scroll sc = new Steady.Scroll(s, t); scroll = sc;
         LinearLayout col = Ui.column(s); col.setPadding(t.side(22), t.dp(44), t.side(22), t.dp(40));
         sc.addView(col, Ui.wide());
         panel.addView(sc, Ui.fill());
@@ -209,7 +209,13 @@ final class Shade {
     /** Gone at once (the screen went off, a call is coming, or the shade is being redrawn). */
     void hideNow() { if (panel != null) { panel.animate().cancel(); try { wm.removeView(panel); } catch (Exception ignored) { /* already removed */ } panel = null; } }
     private boolean instant;
-    private void rebuild() { hideNow(); instant = true; show(); instant = false; }
+    /** Draw the shade again after a button changed something, at the same place in the list (it used to jump to the top). */
+    private void rebuild() {
+        int y = scroll != null ? scroll.getScrollY() : 0;
+        hideNow(); instant = true; show(); instant = false;
+        if (scroll != null && y > 0) { Steady.Scroll sc = scroll; sc.post(() -> sc.scrollTo(0, y)); }
+    }
+    private Steady.Scroll scroll;
 
     private View card(Theme t, Summary.Group g) {
         LinearLayout card = Ui.column(s);
