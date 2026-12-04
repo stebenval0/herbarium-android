@@ -12,3 +12,4 @@
 *.jks
 *.keystore
 /screens-devices/
+__pycache__/
