@@ -176,8 +176,9 @@ public class HomeActivity extends Activity {
     /** Pressing Home while already home: close whatever is open and go back to the top. */
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        Guard.closeShade();
         if (sheet.getVisibility() == View.VISIBLE) { closeSheet(); return; }
-        if (seek != null && seek.getText().length() > 0) { seek.setText(""); hideKeyboard(); return; }
+        if (seek != null && seek.getText().length() > 0) { seek.setText(""); hideKeyboard(); homeScroll.scrollTo(0, 0); return; }   // (back at the top, clock first)
         deck.go(HOME, true); homeScroll.smoothScrollTo(0, 0);
     }
     @Override public void onBackPressed() {
@@ -874,7 +875,11 @@ public class HomeActivity extends Activity {
         if (!s.quieter.isEmpty()) { View h = Ui.heading(this, t, Summary.LATER); h.setTag("heading"); col.addView(h); for (Summary.Group g : s.quieter) col.addView(noteCard(g), Ui.wide(t.sdp(8))); }
         if (s.resting > 0) col.addView(Ui.text(this, t, s.restingLine(), 16, t.sepia, Theme.italic), Ui.wide(t.sdp(18)));
         if (!s.first.isEmpty() || !s.quieter.isEmpty())
-            col.addView(Ui.confirming(this, t, "Clear them all", "Yes, clear them", () -> { Notes.clearAll(this); closeSheet(); renderSummary(); }), Ui.wide(t.sdp(22)));
+            col.addView(Ui.confirming(this, t, "Clear them all", "Yes, clear them", () -> {
+                // only what this page showed: anything that arrived while it was open stays for the person to see
+                for (Summary.Group g : s.first) for (Notes.Note x : g.notes) Notes.dismiss(this, x.key);
+                for (Summary.Group g : s.quieter) for (Notes.Note x : g.notes) Notes.dismiss(this, x.key);
+                closeSheet(); renderSummary(); }), Ui.wide(t.sdp(22)));
         sc.addView(col, Ui.wide());
         sheet.addView(sc, Ui.fill());
         sheet.setVisibility(View.VISIBLE);

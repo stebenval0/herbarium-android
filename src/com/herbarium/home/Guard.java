@@ -98,6 +98,8 @@ public class Guard extends AccessibilityService {
     /** A call is coming in or going out: nothing of ours may cover its screen. */
     static void clearForCall() { Guard g = instance; if (g == null) return; new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { if (g.shade != null) g.shade.hideNow(); if (g.recents != null) g.recents.hide(); }); }
     static void openShade() { Guard g = instance; if (g != null && g.shade != null) g.shade.show(); }
+    /** Pressing Home closes the shade (as it closes everything else). */
+    static void closeShade() { Guard g = instance; if (g != null && g.shade != null) g.shade.hideNow(); }
 
     @Override protected void onServiceConnected() {
         instance = this;

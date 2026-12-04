@@ -103,3 +103,27 @@ The apps used every day, drawn on Herbarium's own pages (no Android widgets). Ea
 - [ ] A Phone section on the dashboard from ~/.local/state/herbarium/phone.json (letters, calls to return, battery), with Text, Ring and Send clipboard.
 - [ ] Move computer/ (herbarium-link, its pairing script and unit) into herbarium-arch's installer.
 - [ ] The link polls: with the phone's screen off, a ring or text from the computer can wait about a quarter of an hour. A push channel would fix that.
+
+## From the emulator testers (2026-12-03), not yet done
+
+Fixed already: Android 11 crashes in Acta and the Encyclopedia (plus a build check, tools/apicheck.py), taps on the top strip,
+Home closing the shade, Clear them all clearing only what was shown, Home scrolling back to the top after Find, Home redrawing
+when the screen changes, wide screens (column at most 620dp, tabs above the taskbar), Settings built once, lock summary off the main thread.
+
+Still open, worst first:
+- A text from an unsaved number hides under "Can wait: Unknown numbers" and Messages says "All answered". A real question from a stranger should be shown; the thread needs "Save this number".
+- Herbarium's own "Unknown numbers" notice goes stale after the thread is read or answered.
+- After a crash Android sometimes drops Herbarium as Home and Guard stays unbound with no word on screen. Say so on Home ("the shade is off: turn it back on") and offer the fix.
+- Find an app: "wifi", "bluetooth", "brightness" should offer the matching Android page, not only the encyclopedia.
+- Shade Brightness should be an in-shade slider, not Android's Display page.
+- Size 3.0: Home is mostly header (date on two lines, weather, season); Settings titles all become 72sp; Encyclopedia search sits behind the keyboard; arranging cards triple their padding.
+- "The time in words" at normal size showed only "Thursday evening" (Clock fallback too eager).
+- Letters sheet doesn't redraw when notices arrive while it is open.
+- Live lines: a notice with a custom view and no text (stock Clock timer) gives no line; fall back to "Clock · timer running".
+- One shared Ui.card() and Ui.field(): card border is a day colour at night; Encyclopedia/Reply fields are stock Android.
+- Gold marks the chosen option in choices(); use sage as the On pill does. "Finish setting up" bar only on the Settings index.
+- Wording: Letters / See them all / Notifications; Softer vs Quieter; "Everyone" for People; "His Messages app"; New message vs Write a message; two things called Settings.
+- Performance: Home's first frame about 1 s (paper bitmap 5.2 screens wide, decoded on the main thread); weather JSON parsed on the main thread on resume; Daily.Playing cross-process calls on the main thread.
+- Setup town page: keyboard hides "Look it up", enter does nothing.
+- Messages list at 3.0: long numbers shrink while the time stays large.
+- Untested anywhere yet: Reply and Mark read, What's playing, live lines from real apps, "Opened often".

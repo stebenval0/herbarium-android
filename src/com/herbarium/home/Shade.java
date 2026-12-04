@@ -69,6 +69,8 @@ final class Shade {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: y0[0] = e.getRawY(); return true;
                 case MotionEvent.ACTION_MOVE: if (e.getRawY() - y0[0] > t.dp(36)) { show(); return false; } return true;
+                // a tap (no pull) opens it too: the catcher lies over Home's top strip, whose tap means "open the shade"
+                case MotionEvent.ACTION_UP: if (Math.abs(e.getRawY() - y0[0]) < t.dp(12) && e.getEventTime() - e.getDownTime() < 500) show(); return true;
                 default: return true;
             }
         });
@@ -159,7 +161,11 @@ final class Shade {
                     col.addView(card(t, g), Ui.wide(t.sdp(8)));
                 }
             }
-            if (shown > 0) col.addView(Ui.confirming(s, t, "Clear them all", "Yes, clear them", () -> { Notes.clearAll(s); rebuild(); }), Ui.wide(t.sdp(14)));
+            if (shown > 0) col.addView(Ui.confirming(s, t, "Clear them all", "Yes, clear them", () -> {
+                // only what this panel showed: anything newer stays for the person to see
+                for (Summary.Group g : sum.first) for (Notes.Note x : g.notes) Notes.dismiss(s, x.key);
+                for (Summary.Group g : sum.quieter) for (Notes.Note x : g.notes) Notes.dismiss(s, x.key);
+                rebuild(); }), Ui.wide(t.sdp(14)));
         }
         col.addView(Ui.primary(s, t, "Close", v -> hide()), Ui.wide(t.sdp(18)));
 
