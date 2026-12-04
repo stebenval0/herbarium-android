@@ -110,7 +110,15 @@ Fixed already: Android 11 crashes in Acta and the Encyclopedia (plus a build che
 Home closing the shade, Clear them all clearing only what was shown, Home scrolling back to the top after Find, Home redrawing
 when the screen changes, wide screens (column at most 620dp, tabs above the taskbar), Settings built once, lock summary off the main thread.
 
+Also fixed: the call screen stops growing at 1.5x so Hang up is always whole (checked at 3.0).
+
 Still open, worst first:
+- Voice-first keyboard at 2.0 and above: "Letters", "Undo" and "Send" are cut off or gone, so someone whose voice typing fails can't reach the letters.
+- "Call ended" page at 3.0 loses its Home button (check it now that the call screen is capped).
+- Home at 3.0: a missed call can hide behind "and one more waiting", which opens Messages where the call isn't.
+- Helper PIN pad at 3.0: starts below the fold, digits cut in half in their keys.
+- Day ochre warnings measure 2.0:1 (#c9a24a on #f1ead7), day gold about 3.4:1; "stronger contrast" changes neither.
+- "For helpers: hold for settings" isn't reachable by Switch Access (not clickable).
 - A text from an unsaved number hides under "Can wait: Unknown numbers" and Messages says "All answered". A real question from a stranger should be shown; the thread needs "Save this number".
 - Herbarium's own "Unknown numbers" notice goes stale after the thread is read or answered.
 - After a crash Android sometimes drops Herbarium as Home and Guard stays unbound with no word on screen. Say so on Home ("the shade is off: turn it back on") and offer the fix.

@@ -55,13 +55,17 @@ public class CallActivity extends Activity {
         return super.onKeyDown(code, e);
     }
 
+    static final float CALL_CEILING = 1.5f;
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setShowWhenLocked(true); setTurnScreenOn(true);
         InCall.screenAlive = true;
         getWindow().setDecorFitsSystemWindows(false);
         getWindow().getAttributes().layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-        t = Theme.get(this);
+        // Hang up must always be whole on the screen: above 1.5x the call screen's buttons ran off the bottom (testers, 2026-12-03),
+        // so this one screen stops growing there; its words are few and already large
+        t = Theme.get(this); if (t.scale > CALL_CEILING) t = t.withScale(this, CALL_CEILING);
         col = Ui.column(this);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setPadding(t.side(24), t.dp(70), t.side(24), t.dp(44));
@@ -71,7 +75,7 @@ public class CallActivity extends Activity {
         // keep the buttons clear of Android's navigation bar, whatever its size
         col.setOnApplyWindowInsetsListener((v, in) -> {
             int nav = in.getInsets(WindowInsets.Type.navigationBars()).bottom;
-            v.setPadding(t.dp(24), t.dp(70), t.dp(24), nav + t.dp(24));
+            v.setPadding(t.side(24), t.dp(70), t.side(24), nav + t.dp(24));
             return in;
         });
         setContentView(col);
