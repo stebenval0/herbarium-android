@@ -145,7 +145,11 @@ public class ActaActivity extends Activity {
     }
 
     private String asset(String name) {
-        try (InputStream in = getAssets().open(name)) { return new String(in.readAllBytes(), StandardCharsets.UTF_8); }
+        try (InputStream in = getAssets().open(name)) {        // (InputStream.readAllBytes is Android 13+)
+            ByteArrayOutputStream out = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        }
         catch (Exception e) { Problems.note("ActaActivity.asset", e); return ""; }
     }
 

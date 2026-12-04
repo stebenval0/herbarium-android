@@ -11,6 +11,8 @@ python3 tools/tokens.py build/gen      # Tokens.java: the colours shared with th
 # Herbarium's own speech recogniser for voice typing without Google: Vosk (+ JNA), from libs/ (see libs/README)
 LIBJARS="libs/vosk/classes.jar:libs/jna/classes.jar"
 javac -source 17 -target 17 -nowarn -Xlint:-options -encoding UTF-8 -cp "$JAR:$LIBJARS" -d build/classes $(find src build/gen vendor -name '*.java')
+# nothing that crashes an Android 11 phone: every newer call must be guarded (tools/api-allowed.txt)
+python3 tools/apicheck.py
 # the rules that matter most (who may ring, words people read), checked on this computer; a failure stops the build
 mkdir -p build/checks
 javac -source 17 -target 17 -nowarn -Xlint:-options -encoding UTF-8 -cp "build/classes:$JAR:$LIBJARS" -d build/checks tests/*.java

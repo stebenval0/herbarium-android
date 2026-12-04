@@ -140,6 +140,13 @@ public class HomeActivity extends Activity {
         ui.postDelayed(this, 1500);
     } };
 
+    /** The screen changed size (a foldable opened, split screen, a new display size) or the system font or dark mode
+     *  changed: Home handles these itself (so it isn't torn down and rebuilt by Android), by drawing itself again. */
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        build();
+    }
+
     @Override protected void onResume() {
         super.onResume();
         // Herbarium stays where it was left, however long the phone was away: a page goes away only when the person

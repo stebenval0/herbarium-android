@@ -67,7 +67,7 @@ final class Acta {
     static String unescape(String s) {
         s = s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'").replace("&nbsp;", " ");
         Matcher m = Pattern.compile("&#(x?)([0-9a-fA-F]+);").matcher(s);
-        StringBuilder b = new StringBuilder();
+        StringBuffer b = new StringBuffer();          // (the StringBuilder forms are Android 14+)
         while (m.find()) {
             int cp; try { cp = Integer.parseInt(m.group(2), m.group(1).isEmpty() ? 10 : 16); } catch (NumberFormatException e) { cp = '?'; }
             m.appendReplacement(b, Matcher.quoteReplacement(new String(Character.toChars(cp))));

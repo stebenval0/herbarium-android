@@ -1,7 +1,6 @@
 package com.herbarium.home;
 
 import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -15,14 +14,19 @@ import java.util.Set;
 final class Wiki {
     private Wiki() {}
 
+    /** (URLEncoder's Charset form is Android 13+; the named form works everywhere) */
+    static String enc(String s) {
+        try { return URLEncoder.encode(s, "UTF-8"); } catch (java.io.UnsupportedEncodingException e) { return s; }
+    }
+
     static String searchUrl(String q) {
-        return "https://en.wikipedia.org/w/rest.php/v1/search/title?limit=10&q=" + URLEncoder.encode(q.trim(), StandardCharsets.UTF_8);
+        return "https://en.wikipedia.org/w/rest.php/v1/search/title?limit=10&q=" + enc(q.trim());
     }
     static String articleUrl(String title) {
         return "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=extracts&explaintext=1&redirects=1&titles="
-                + URLEncoder.encode(title, StandardCharsets.UTF_8);
+                + enc(title);
     }
-    static String pageUrl(String title) { return "https://en.wikipedia.org/wiki/" + URLEncoder.encode(title.replace(' ', '_'), StandardCharsets.UTF_8).replace("%2F", "/"); }
+    static String pageUrl(String title) { return "https://en.wikipedia.org/wiki/" + enc(title.replace(' ', '_')).replace("%2F", "/"); }
 
     /** The parts at the end that are lists of sources rather than reading; the article stops at the first of them. */
     private static final Set<String> END = new HashSet<>(Arrays.asList("see also", "references", "notes", "external links", "further reading",

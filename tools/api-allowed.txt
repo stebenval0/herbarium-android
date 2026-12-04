@@ -1,0 +1,14 @@
+# Calls newer than Android 11 that are guarded by a Build.VERSION.SDK_INT check (checked by hand, 2026-12-03). tools/apicheck.py
+android/app/ActivityOptions setPendingIntentBackgroundActivityStartMode(I)Landroid/app/ActivityOptions; com.herbarium.home.Notes
+android/app/ActivityOptions setSplashScreenStyle(I)Landroid/app/ActivityOptions; com.herbarium.home.InCall
+android/app/AlarmManager canScheduleExactAlarms()Z com.herbarium.home.CheckIn
+android/app/AlarmManager canScheduleExactAlarms()Z com.herbarium.home.Report
+android/content/Intent getParcelableExtra(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object; com.herbarium.home.Updater$UpdateResult
+android/content/pm/InstallSourceInfo getPackageSource()I com.herbarium.home.SetupActivity
+android/content/pm/PackageInstaller$SessionParams setPackageSource(I)V com.herbarium.home.Updater
+android/speech/SpeechRecognizer createOnDeviceSpeechRecognizer(Landroid/content/Context;)Landroid/speech/SpeechRecognizer; com.herbarium.home.Keys
+android/speech/SpeechRecognizer isOnDeviceRecognitionAvailable(Landroid/content/Context;)Z com.herbarium.home.Keys
+android/telecom/Call$Details getState()I com.herbarium.home.InCall
+android/telephony/SmsManager createForSubscriptionId(I)Landroid/telephony/SmsManager; com.herbarium.home.Texts
+android/telephony/SubscriptionManager getPhoneNumber(I)Ljava/lang/String; com.herbarium.home.MmsWork
+android/view/inputmethod/InputMethodManager getCurrentInputMethodInfo()Landroid/view/inputmethod/InputMethodInfo; com.herbarium.home.Keys

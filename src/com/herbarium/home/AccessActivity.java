@@ -39,7 +39,7 @@ public class AccessActivity extends Activity {
         getWindow().getAttributes().layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         page = getIntent().getStringExtra("page");        // straight to one page (the screenshot checks, or a link from elsewhere)
         arranging = getIntent().getStringExtra("chapter"); straightToChapter = arranging != null;   // "Arrange this chapter" on Home
-        build();
+        // (built in onResume, which always follows: once, not twice)
     }
     @Override protected void onResume() { super.onResume(); build(); }
 

@@ -73,7 +73,8 @@ public class LockActivity extends Activity {
         col.addView(headline, Ui.wide(t.sdp(34)));
         calls = Ui.column(this); th = t;
         col.addView(calls, Ui.wide(t.sdp(18)));
-        TextView read = Ui.button(this, t, "Read it to me", v -> speak(Summary.of(this).spoken()));
+        TextView read = Ui.button(this, t, "Read it to me", v -> new Thread(() -> {     // (the summary reads the call log and contacts: not on the screen's thread)
+            String words = Summary.of(this).spoken(); runOnUiThread(() -> speak(words)); }, "lock-read").start());
         LinearLayout.LayoutParams rp = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); rp.gravity = Gravity.CENTER_HORIZONTAL; rp.topMargin = t.sdp(12);
         if (Summary.canSpeak(this)) col.addView(read, rp);
         readButton = read;
