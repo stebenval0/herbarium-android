@@ -247,7 +247,7 @@ final class CarePages {
         card.addView(oneLine(big(Ui.text(a, t, m.name, 21, t.ink, Theme.semi), t, 21), t), Ui.wide(t.dp(2)));
         TextView call = big(Ui.primary(a, t, "Call back", v -> Missed.callBack(a, m.number)), t, 18);
         call.setContentDescription("Call " + m.name + " back");
-        TextView done = big(Ui.button(a, t, "Done", v -> { Undo.before(a, Undo.CALLS, Calls.norm(m.number), Missed.first(m.name) + "'s call"); Missed.aside(a, m.number); refresh.run(); }), t, 18);
+        TextView done = big(Ui.button(a, t, "Done", v -> { Undo.before(a, Undo.CALLS, Calls.norm(m.number), Missed.first(m.name) + "'s call"); Missed.aside(a, m.number); Ui.foldAway(card, refresh); }), t, 18);
         done.setContentDescription("Done with " + m.name + "'s call");
         card.addView(twoToOne(a, t, call, done), Ui.wide(t.dp(8)));
         return card;
@@ -266,7 +266,7 @@ final class CarePages {
         TextView reply = big(Ui.primary(a, t, "Reply", x -> a.startActivity(new Intent(a, ThreadActivity.class).putExtra("thread", v.thread)
                 .putExtra("to", v.addresses.toArray(new String[0])).putExtra("type", true))), t, 18);
         reply.setContentDescription("Reply to " + v.name);
-        TextView done = big(Ui.button(a, t, "Done", x -> { Undo.before(a, Undo.TEXTS, String.valueOf(v.thread), Missed.first(v.name) + "'s letter"); HomePages.putAway(a, v.thread, v.date); refresh.run(); }), t, 18);
+        TextView done = big(Ui.button(a, t, "Done", x -> { Undo.before(a, Undo.TEXTS, String.valueOf(v.thread), Missed.first(v.name) + "'s letter"); HomePages.putAway(a, v.thread, v.date); Ui.foldAway(card, refresh); }), t, 18);
         done.setContentDescription("Done with " + v.name + "'s letter, no reply needed");
         card.addView(twoToOne(a, t, reply, done), Ui.wide(t.dp(8)));
         return card;
@@ -333,7 +333,7 @@ final class CarePages {
         call.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, t.btn(22));
         call.setMinHeight(Math.round(t.dp(84) * (1 + (t.scale - 1) * .35f)));
         call.setContentDescription("Call " + m.name + " back");
-        TextView later = Ui.button(a, t, "Not now", v -> { Undo.before(a, Undo.CALLS, Calls.norm(m.number), Missed.first(m.name) + "'s call"); Missed.aside(a, m.number); refresh.run(); });
+        TextView later = Ui.button(a, t, "Not now", v -> { Undo.before(a, Undo.CALLS, Calls.norm(m.number), Missed.first(m.name) + "'s call"); Missed.aside(a, m.number); Ui.foldAway(card, refresh); });
         if (t.large()) {          // side by side: the call back wide, "Not now" narrow
             LinearLayout r = Ui.row(a);
             LinearLayout.LayoutParams cw = Ui.weight(); cw.weight = 2; cw.rightMargin = t.dp(8);

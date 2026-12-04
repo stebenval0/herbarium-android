@@ -41,25 +41,54 @@ public class AccessActivity extends Activity {
         arranging = getIntent().getStringExtra("chapter"); straightToChapter = arranging != null;   // "Arrange this chapter" on Home
         // (built in onResume, which always follows: once, not twice)
     }
-    @Override protected void onResume() { super.onResume(); build(); }
+    @Override protected void onResume() { super.onResume(); if (scroll == null) build(); else rebuild(); }   // back from elsewhere: same place, nothing flashes
 
     /** "✓ App guard": the tick is held to its first word, so it never ends a line on its own. */
     private static String mark(boolean ok, String what) { return (ok ? "✓" : "✗") + "\u00a0\u00a0" + what; }
 
-    private void rebuild() { scrollY = scroll == null ? 0 : scroll.getScrollY(); build(); }
+    /** After a switch or button changed something: the same page drawn again in place, in the same scroll and at the same
+     *  place (no blank frame, no jump to the top). The old page holds its height until the new one has filled in. */
+    private void rebuild() {
+        scrollY = scroll == null ? 0 : scroll.getScrollY();
+        holdHeight = content == null ? 0 : content.getHeight();
+        build();
+    }
+    private LinearLayout content;      // the page now showing (inside `scroll`)
+    private LinearLayout pending;      // a rebuilt "Home and look" waiting for its list before it replaces the old one
+    private int holdHeight;            // how tall the page was before a rebuild, kept until it has filled in again
+
+    private static boolean within(View v, View outer) {
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p == outer) return true;
+        return v == outer;
+    }
+
+    /** Let the page take its own height again (after a rebuild, once anything loaded on a thread is in). */
+    private void release() {
+        if (content == null || holdHeight == 0) return;
+        holdHeight = 0; content.setMinimumHeight(0);
+    }
 
     private void build() {
         t = Theme.get(this);
         SharedPreferences p = Theme.prefs(this);
         int W = getResources().getDisplayMetrics().widthPixels, H = getResources().getDisplayMetrics().heightPixels;
-        scroll = new Steady.Scroll(this, t);
+        boolean fresh = scroll == null;
+        if (fresh) scroll = new Steady.Scroll(this, t);           // one scroll for the life of the screen: only its page changes
         Bitmap paper = Paper.ready(this, W, H, t);
         scroll.setBackground(paper != null ? new BitmapDrawable(getResources(), paper) : Paper.quick(t));
         LinearLayout col = Ui.column(this);
         col.setPadding(t.side(24), t.dp(48), t.side(24), t.dp(80));
-        scroll.addView(col, Ui.wide());
+        if (holdHeight > 0) col.setMinimumHeight(holdHeight);
+        else if (!fresh) {        // a different page (not the same one again): it fades in rather than snapping
+            col.setAlpha(0f); col.animate().alpha(1f).setDuration(Motion.ms(this, 160)).start();
+        }
+        // "Home and look" fills in from a thread: after a change there, the old page stays up until the new one is whole
+        // (swapping at once showed one blank frame)
+        if (holdHeight > 0 && LOOK.equals(page) && content != null) pending = col;
+        else { pending = null; scroll.removeAllViews(); scroll.addView(col, Ui.wide()); }
+        content = col;
 
-        if (Care.settingsLocked(this)) { gate(col); setContentView(scroll); return; }
+        if (Care.settingsLocked(this)) { gate(col); finishBuild(); return; }
         col.addView(Ui.centered(Ui.caps(this, t, "Settings", 30, t.ink)));
         col.addView(Ui.centered(Ui.text(this, t, "✦ ✦ ✦", 14, t.gold, Theme.regular)), Ui.wide(t.sdp(6)));
         TextView back = Ui.button(this, t, "‹ Back", v -> onBackPressed());
@@ -129,12 +158,12 @@ public class AccessActivity extends Activity {
 
     @Override public void onBackPressed() {
         lastChange = null; moving = null;
-        if (arranging != null && !straightToChapter) { arranging = null; scrollY = 0; build(); }
-        else if (page != null && !Care.callsOnly(this) && !straightToChapter) { page = null; scrollY = 0; build(); }
+        if (arranging != null && !straightToChapter) { arranging = null; scrollY = 0; holdHeight = 0; build(); }
+        else if (page != null && !Care.callsOnly(this) && !straightToChapter) { page = null; scrollY = 0; holdHeight = 0; build(); }
         else super.onBackPressed();
     }
 
-    private void open(String which) { page = which; scrollY = 0; build(); }
+    private void open(String which) { page = which; scrollY = 0; holdHeight = 0; build(); }
 
     /** The first page: one row per part of the phone. Under each, how it stands now, or why it can't act yet. */
     private void index(LinearLayout col) {
@@ -229,7 +258,9 @@ public class AccessActivity extends Activity {
                 if (isFinishing() || !LOOK.equals(page) || !java.util.Objects.equals(which, arranging)) return;
                 list.removeAllViews();
                 if (which != null) fillChapter(list, which, all, chs, shortcuts); else fillLook(list, p, all, chs, kept);
-                final int y = scrollY; scroll.post(() -> scroll.scrollTo(0, y));
+                if (pending != null && pending.getParent() == null && within(list, pending)) { scroll.removeAllViews(); scroll.addView(pending, Ui.wide()); pending = null; }
+                else if (holdHeight == 0) { list.setAlpha(0f); list.animate().alpha(1f).setDuration(Motion.ms(this, 160)).start(); }   // first time: it fades in
+                restoreScroll(true);
             });
         }, "look").start();
         if (arranging == null) { col.addView(list, Ui.wide()); return; }
@@ -279,7 +310,7 @@ public class AccessActivity extends Activity {
             r.addView(Ui.wholeWords(Ui.text(this, t, c.name, 21, t.ink, Theme.semi), 14));
             r.addView(Ui.text(this, t, Summary.capital(Summary.count(c.apps.size(), "app")), 16, t.sepia, Theme.regular), Ui.wide(t.sdp(4)));
             r.setContentDescription(c.name + ", " + c.apps.size() + " apps. Arrange.");
-            Steady.tap(r, t, v -> { arranging = c.name; moving = null; lastChange = null; scrollY = 0; build(); });
+            Steady.tap(r, t, v -> { arranging = c.name; moving = null; lastChange = null; scrollY = 0; holdHeight = 0; build(); });
             col.addView(r, Ui.wide(t.sdp(10)));
         }
 
@@ -776,11 +807,24 @@ public class AccessActivity extends Activity {
     }
 
     private void finishBuild() {
-        setContentView(scroll);
+        if (scroll.getParent() == null) setContentView(scroll);
         WindowInsetsController c = getWindow().getInsetsController();
         if (c != null) { c.hide(WindowInsets.Type.statusBars()); c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); }
         getWindow().setNavigationBarColor(t.paper2);
-        final int y = scrollY; scroll.post(() -> scroll.scrollTo(0, y));
+        restoreScroll(!LOOK.equals(page));
+    }
+
+    /** Back to where the page was, before it is drawn (a post() let one frame show it at the top). */
+    private void restoreScroll(boolean thenRelease) {
+        final int y = scrollY; final View page = content;
+        scroll.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                scroll.getViewTreeObserver().removeOnPreDrawListener(this);
+                if (page == content) scroll.scrollTo(0, y);
+                if (thenRelease && page == content) scroll.post(() -> release());
+                return true;
+            }
+        });
     }
 
     private void setScale(float d) {

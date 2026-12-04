@@ -166,6 +166,34 @@ final class Ui {
     }
 
     /** A setting row: words on the left, "On"/"Off" pill on the right; the whole row is the target. */
+    /** Take one thing off a page the way a hand would: it fades and its gap closes (no redraw of the page, no jump),
+     *  then `then` runs (to bring the rest up to date quietly). Taps on it stop at once. */
+    static void foldAway(View v, Runnable then) {
+        ViewGroup parent = (ViewGroup) v.getParent();
+        if (parent == null || v.getHeight() == 0) { if (parent != null) parent.removeView(v); if (then != null) then.run(); return; }
+        v.setEnabled(false); v.setClickable(false);
+        final int h = v.getHeight();
+        final ViewGroup.LayoutParams lp = v.getLayoutParams();
+        final int top = lp instanceof ViewGroup.MarginLayoutParams ? ((ViewGroup.MarginLayoutParams) lp).topMargin : 0;
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(1f, 0f);
+        a.setDuration(Motion.ms(v.getContext(), 240));
+        a.setInterpolator(new android.view.animation.PathInterpolator(.4f, 0f, .2f, 1f));
+        a.addUpdateListener(x -> {
+            float f = (float) x.getAnimatedValue();
+            v.setAlpha(Math.max(0f, f * 1.6f - .6f));       // gone a little before the gap has closed
+            lp.height = Math.max(1, Math.round(h * f));
+            if (lp instanceof ViewGroup.MarginLayoutParams) ((ViewGroup.MarginLayoutParams) lp).topMargin = Math.round(top * f);
+            v.setLayoutParams(lp);
+        });
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator x) {
+                ViewGroup p = (ViewGroup) v.getParent(); if (p != null) p.removeView(v);
+                if (then != null) then.run();
+            }
+        });
+        a.start();
+    }
+
     static LinearLayout toggle(Context c, Theme t, String title, String detail, boolean on, Steady.Action a) {
         LinearLayout r = row(c);
         r.setMinimumHeight(t.target(64)); r.setPadding(0, t.sdp(10), 0, t.sdp(10));

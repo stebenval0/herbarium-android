@@ -105,7 +105,7 @@ final class NuntiusPage {
             r.addView(Ui.ellipsize(Ui.body(a, t, x.optString("text"), 18), 3), Ui.weight());
             TextView del = Ui.text(a, t, "×", 26, t.sepia, Theme.regular); del.setGravity(Gravity.CENTER); del.setMinWidth(t.target(48)); del.setMinHeight(t.target(48));
             del.setContentDescription("Remove this note");
-            Steady.tap(del, t, v -> { Mailbox.unnote(a, idx); render(); });
+            Steady.tap(del, t, v -> { Mailbox.unnote(a, idx); Ui.foldAway(r, this::render); });   // the note folds away, then the list catches up
             r.addView(del);
             host.addView(r, Ui.wide(t.sdp(4)));
         }
