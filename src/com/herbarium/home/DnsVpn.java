@@ -194,9 +194,20 @@ public class DnsVpn extends VpnService {
                     s.receive(r);
                     if (r.getLength() >= 2 && buf[0] == q[0] && buf[1] == q[1]) return java.util.Arrays.copyOf(buf, r.getLength());
                 }
+            } catch (java.net.SocketTimeoutException x) {
+                noteTimeout(x);                              // a slow server on a weak connection: normal, the phone asks again
             } catch (Exception x) { Problems.note("DnsVpn.forward", x); }
         }
         return null;
+    }
+
+    /** At most one timeout line per 10 minutes, so a flaky connection can't fill the problem record and push real problems out. */
+    private static volatile long lastTimeoutNote;
+    private static void noteTimeout(Exception x) {
+        long now = System.currentTimeMillis();
+        if (now - lastTimeoutNote < 10 * 60_000L) return;
+        lastTimeoutNote = now;
+        Problems.note("DnsVpn.forward", x);
     }
 
     private static final class Upstream {
